@@ -1,4 +1,7 @@
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
+const BASE = import.meta.env.VITE_API_URL;
+if (!BASE) {
+  throw new Error('VITE_API_URL must be configured in .env');
+}
 const TOKEN_KEY = 'risiti.token';
 
 export const tokenStore = {

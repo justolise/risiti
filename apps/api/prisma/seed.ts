@@ -1,19 +1,37 @@
+import 'dotenv/config';
 import { PrismaClient, Role } from '@prisma/client';
 import { DEFAULT_WHT_RATES } from '@risiti/shared';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Missing required environment variable for seeding: ${name}`);
+  }
+  return value;
+}
+
 async function main() {
-  const passwordHash = await bcrypt.hash('Demo#12345', 12);
+  const orgId = requireEnv('SEED_ORG_ID');
+  const orgName = requireEnv('SEED_ORG_NAME');
+  const orgKraPin = requireEnv('SEED_ORG_KRA_PIN');
+  const ownerEmail = requireEnv('SEED_OWNER_EMAIL');
+  const ownerName = requireEnv('SEED_OWNER_NAME');
+  const staffEmail = requireEnv('SEED_STAFF_EMAIL');
+  const staffName = requireEnv('SEED_STAFF_NAME');
+  const defaultPassword = requireEnv('SEED_DEFAULT_PASSWORD');
+
+  const passwordHash = await bcrypt.hash(defaultPassword, 12);
   const org = await prisma.organization.upsert({
-    where: { id: '00000000-0000-0000-0000-000000000001' },
+    where: { id: orgId },
     update: {},
-    create: { id: '00000000-0000-0000-0000-000000000001', name: 'Demo Events Ltd', kraPin: 'P051234567Z' },
+    create: { id: orgId, name: orgName, kraPin: orgKraPin },
   });
   const users = [
-    { email: 'owner@demo.risiti.local', fullName: 'Wanjiru Demo', role: Role.OWNER },
-    { email: 'staff@demo.risiti.local', fullName: 'Brian Demo', role: Role.STAFF },
+    { email: ownerEmail, fullName: ownerName, role: Role.OWNER },
+    { email: staffEmail, fullName: staffName, role: Role.STAFF },
   ];
   for (const u of users) {
     await prisma.user.upsert({

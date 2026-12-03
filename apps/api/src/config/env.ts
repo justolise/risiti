@@ -3,12 +3,14 @@ import { z } from 'zod';
 
 const schema = z
   .object({
-    NODE_ENV: z.string().default('development'),
-    PORT: z.coerce.number().default(3000),
-    WEB_ORIGIN: z.string().default('http://localhost:5173'),
-    DATABASE_URL: z.string().min(1),
+    NODE_ENV: z.string().min(1, 'NODE_ENV is required'),
+    HOST: z.string().min(1, 'HOST is required'),
+    PORT: z.coerce.number().int().positive(),
+    API_PREFIX: z.string().min(1, 'API_PREFIX is required'),
+    WEB_ORIGIN: z.string().min(1, 'WEB_ORIGIN is required'),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
-    JWT_EXPIRES_IN: z.string().default('7d'),
+    JWT_EXPIRES_IN: z.string().min(1, 'JWT_EXPIRES_IN is required'),
     FIELD_ENCRYPTION_KEY: z
       .string()
       .min(1, 'FIELD_ENCRYPTION_KEY is required')
@@ -19,19 +21,29 @@ const schema = z
           return false;
         }
       }, 'FIELD_ENCRYPTION_KEY must be base64-encoded 32 bytes'),
-    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
-    STORAGE_LOCAL_DIR: z.string().default('./uploads'),
+    STORAGE_DRIVER: z.enum(['local', 's3']),
+    STORAGE_LOCAL_DIR: z.string().optional(),
     STORAGE_BUCKET: z.string().optional(),
-    STORAGE_REGION: z.string().default('us-east-1'),
+    STORAGE_REGION: z.string().optional(),
     STORAGE_ENDPOINT: z.string().optional(),
     STORAGE_ACCESS_KEY_ID: z.string().optional(),
     STORAGE_SECRET_ACCESS_KEY: z.string().optional(),
-    STORAGE_SIGNED_URL_EXPIRES_SECONDS: z.coerce.number().int().positive().default(300),
+    STORAGE_SIGNED_URL_EXPIRES_SECONDS: z.coerce.number().int().positive(),
   })
   .superRefine((data, ctx) => {
+    if (data.STORAGE_DRIVER === 'local') {
+      if (!data.STORAGE_LOCAL_DIR || data.STORAGE_LOCAL_DIR.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['STORAGE_LOCAL_DIR'],
+          message: 'STORAGE_LOCAL_DIR is required when STORAGE_DRIVER=local',
+        });
+      }
+    }
     if (data.STORAGE_DRIVER === 's3') {
       const requiredS3Fields = [
         'STORAGE_BUCKET',
+        'STORAGE_REGION',
         'STORAGE_ENDPOINT',
         'STORAGE_ACCESS_KEY_ID',
         'STORAGE_SECRET_ACCESS_KEY',
