@@ -91,14 +91,14 @@ export function apiUpload<T>(
   });
 }
 
-export async function openAttachment(attachmentId: string, fileName: string): Promise<void> {
+async function openProtectedBinaryOrSignedUrl(path: string, fallbackFileName: string): Promise<void> {
   const headers = new Headers();
   const token = tokenStore.get();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const res = await fetch(`${BASE}/attachments/${attachmentId}/url`, { headers });
+  const res = await fetch(`${BASE}${path}`, { headers });
   if (!res.ok) {
-    let msg = 'Could not open attachment.';
+    let msg = 'Could not open document.';
     try {
       const errData = (await res.json()) as { message?: string };
       if (errData?.message) msg = errData.message;
@@ -121,8 +121,16 @@ export async function openAttachment(attachmentId: string, fileName: string): Pr
   if (!popup) {
     const link = document.createElement('a');
     link.href = objectUrl;
-    link.download = fileName;
+    link.download = fallbackFileName;
     link.click();
   }
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+
+export async function openAttachment(attachmentId: string, fileName: string): Promise<void> {
+  return openProtectedBinaryOrSignedUrl(`/attachments/${attachmentId}/url`, fileName);
+}
+
+export async function openVoucherPdf(voucherId: string, voucherNumber: string): Promise<void> {
+  return openProtectedBinaryOrSignedUrl(`/vouchers/${voucherId}/pdf`, `${voucherNumber}.pdf`);
 }

@@ -1,13 +1,20 @@
 export {
   ATTACHMENT_KINDS,
   computeDocStatus,
+  DEFAULT_WHT_NOTE,
   DOC_STATUSES,
   EXPENSE_ATTACHMENT_KINDS,
   EXPENSE_CATEGORIES,
+  hasActiveVoucherStatus,
+  hasRecordedPaymentProof,
   KRA_PIN_ERROR_MESSAGE,
   KRA_PIN_REGEX as PIN_RE,
+  MPESA_CODE_REGEX,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
   SUPPLIER_ATTACHMENT_KINDS,
   SUPPLIER_STATUSES,
+  VOUCHER_STATUSES,
   type AttachmentCounts,
   type AttachmentItem,
   type AttachmentKind,
@@ -17,15 +24,31 @@ export {
   type ExpenseCategory,
   type ExpenseDetail,
   type ExpenseListItem,
+  type ExpensePaymentsResponse,
+  type OrgSettings,
   type PaginatedResult,
+  type PaymentItem,
+  type PaymentMethod,
+  type PaymentStatus,
   type SupplierAttachmentKind,
   type SupplierDetail,
   type SupplierListItem,
   type SupplierStatus,
   type SupplierSummary,
+  type VoucherItem,
+  type VoucherListItem,
+  type VoucherPreview,
+  type VoucherStatus,
+  type WhtRateItem,
 } from '@risiti/shared';
 
-import type { AttachmentKind, DocStatus, SupplierStatus } from '@risiti/shared';
+import type {
+  AttachmentKind,
+  DocStatus,
+  PaymentMethod,
+  SupplierStatus,
+  VoucherStatus,
+} from '@risiti/shared';
 
 export const SUPPLIER_STATUS_LABELS: Record<SupplierStatus, string> = {
   INFORMAL: 'Informal',
@@ -38,6 +61,18 @@ export const DOC_STATUS_LABELS: Record<DocStatus, string> = {
   COMPLIANT: 'eTIMS verified',
   SUPPORTED: 'Supported, no eTIMS',
   AT_RISK: 'Needs documents',
+};
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  MPESA_MANUAL: 'M-Pesa',
+  BANK: 'Bank transfer',
+  CASH: 'Cash',
+};
+
+export const VOUCHER_STATUS_LABELS: Record<VoucherStatus, string> = {
+  ISSUED: 'Issued',
+  ACCEPTED: 'Accepted',
+  VOIDED: 'Voided',
 };
 
 export const ATTACHMENT_KIND_LABELS: Record<AttachmentKind, string> = {

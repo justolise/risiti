@@ -8,8 +8,10 @@ import ExpensesPage from './pages/ExpensesPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import RegisterPage from './pages/RegisterPage';
+import SettingsPage from './pages/SettingsPage';
 import SupplierDetailPage from './pages/SupplierDetailPage';
 import SuppliersPage from './pages/SuppliersPage';
+import VouchersPage from './pages/VouchersPage';
 
 export default function App() {
   return (
@@ -25,9 +27,9 @@ export default function App() {
           <Route path="/expenses/:id" element={<ExpenseFormPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/suppliers/:id" element={<SupplierDetailPage />} />
-          <Route path="/vouchers" element={<ComingSoonPage title="Vouchers" />} />
+          <Route path="/vouchers" element={<VouchersPage />} />
           <Route path="/reports" element={<ComingSoonPage title="Reports" />} />
-          <Route path="/settings" element={<ComingSoonPage title="Settings" />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
