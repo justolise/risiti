@@ -4,8 +4,11 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health/health.controller';
 import { ExpensesModule } from './modules/expenses/expenses.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { SuppliersModule } from './modules/suppliers/suppliers.module';
+import { TaxSettingsModule } from './modules/tax-settings/tax-settings.module';
+import { VouchersModule } from './modules/vouchers/vouchers.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -16,6 +19,9 @@ import { PrismaModule } from './prisma/prisma.module';
     StorageModule,
     SuppliersModule,
     ExpensesModule,
+    PaymentsModule,
+    TaxSettingsModule,
+    VouchersModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -17,7 +17,11 @@ import {
   type PaginatedResult,
 } from '@risiti/shared';
 import type { Readable } from 'node:stream';
-import { computeDocStatus } from '../../common/doc-status';
+import {
+  computeDocStatus,
+  hasActiveVoucherStatus,
+  hasRecordedPaymentProof,
+} from '../../common/doc-status';
 import { parseAmount, toMoneyString } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildStorageKey, validateAttachmentFile } from '../storage/file-validation';
@@ -38,6 +42,14 @@ type ExpenseRow = Prisma.ExpenseGetPayload<{
         sizeBytes: true;
         createdAt: true;
       };
+    };
+    payments: {
+      where: { status: 'RECORDED' };
+      select: { mpesaReceipt: true };
+    };
+    vouchers: {
+      where: { status: { in: ['ISSUED', 'ACCEPTED'] } };
+      select: { status: true };
     };
   };
 }>;
@@ -105,6 +117,13 @@ export class ExpensesService {
   ) {}
 
   private toListItem(row: ExpenseRow): ExpenseListItem {
+    const attachmentCounts = countAttachments(row.attachments);
+    const hasPaymentProof = hasRecordedPaymentProof({
+      recordedPayments: row.payments ?? [],
+      hasPaymentProofAttachment: (attachmentCounts.PAYMENT_PROOF ?? 0) > 0,
+    });
+    const hasVoucher = hasActiveVoucherStatus(row.vouchers ?? []);
+
     return {
       id: row.id,
       supplierId: row.supplierId,
@@ -121,7 +140,9 @@ export class ExpensesService {
         status: row.supplier.status,
         hasIdentity: Boolean(row.supplier.kraPin || row.supplier.nationalId),
       },
-      attachmentCounts: countAttachments(row.attachments),
+      attachmentCounts,
+      hasPaymentProof,
+      hasVoucher,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -198,6 +219,14 @@ export class ExpensesService {
               createdAt: true,
             },
           },
+          payments: {
+            where: { status: 'RECORDED' },
+            select: { mpesaReceipt: true },
+          },
+          vouchers: {
+            where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+            select: { status: true },
+          },
         },
         orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
         skip,
@@ -261,6 +290,14 @@ export class ExpensesService {
             createdAt: true,
           },
           orderBy: { createdAt: 'desc' },
+        },
+        payments: {
+          where: { status: 'RECORDED' },
+          select: { mpesaReceipt: true },
+        },
+        vouchers: {
+          where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+          select: { status: true },
         },
       },
     });
@@ -335,6 +372,14 @@ export class ExpensesService {
           where: { kind: 'PAYMENT_PROOF' },
           select: { id: true },
         },
+        payments: {
+          where: { status: 'RECORDED' },
+          select: { mpesaReceipt: true },
+        },
+        vouchers: {
+          where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+          select: { status: true },
+        },
       },
     });
 
@@ -342,9 +387,11 @@ export class ExpensesService {
       throw new NotFoundException('Expense not found');
     }
 
-    const hasPaymentProof = expense.attachments.length > 0;
-    // TODO(Day 3): check for an active linked voucher once Vouchers are implemented.
-    const hasVoucher = false;
+    const hasPaymentProof = hasRecordedPaymentProof({
+      recordedPayments: expense.payments ?? [],
+      hasPaymentProofAttachment: expense.attachments.length > 0,
+    });
+    const hasVoucher = hasActiveVoucherStatus(expense.vouchers ?? []);
     const supplierHasIdentity = Boolean(expense.supplier.kraPin || expense.supplier.nationalId);
 
     const nextStatus = computeDocStatus({
