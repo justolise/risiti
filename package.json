@@ -1,0 +1,16 @@
+{
+  "name": "risiti",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "pnpm --filter @risiti/shared build && pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:api": "pnpm --filter @risiti/shared build && pnpm --filter risiti-api dev",
+    "dev:client": "pnpm --filter @risiti/shared build && pnpm --filter risiti-client dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:migrate": "pnpm --filter risiti-api migrate:dev",
+    "db:seed": "pnpm --filter risiti-api seed"
+  }
+}
