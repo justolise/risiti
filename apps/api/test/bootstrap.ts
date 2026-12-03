@@ -1,8 +1,11 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
+import { json, urlencoded } from 'express';
 import request from 'supertest';
 import { buildAppModuleMetadata } from '../src/app.module';
+import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
+import { requestIdMiddleware } from '../src/common/request-id.middleware';
 import { env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -18,6 +21,9 @@ export async function createE2eApp(options?: {
 }): Promise<{ app: INestApplication; prisma: PrismaService }> {
   const moduleRef = await Test.createTestingModule(buildAppModuleMetadata(options)).compile();
   const app = moduleRef.createNestApplication();
+  app.use(requestIdMiddleware);
+  app.use(json({ limit: '1mb' }));
+  app.use(urlencoded({ limit: '1mb', extended: true }));
   app.setGlobalPrefix(env.API_PREFIX);
   app.useGlobalPipes(
     new ValidationPipe({
@@ -26,6 +32,7 @@ export async function createE2eApp(options?: {
       transform: true,
     }),
   );
+  app.useGlobalFilters(new AllExceptionsFilter());
   await app.init();
   const prisma = app.get(PrismaService);
   return { app, prisma };

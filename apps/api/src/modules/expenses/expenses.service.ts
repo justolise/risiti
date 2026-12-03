@@ -381,11 +381,11 @@ export class ExpensesService {
     return { deleted: true };
   }
 
-  async recomputeExpenseStatus(expenseId: string, orgId?: string): Promise<DocStatus> {
+  async recomputeExpenseStatus(expenseId: string, orgId: string): Promise<DocStatus> {
     const expense = await this.prisma.expense.findFirst({
       where: {
         id: expenseId,
-        ...(orgId ? { orgId } : {}),
+        orgId,
         deletedAt: null,
       },
       include: {

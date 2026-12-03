@@ -142,6 +142,35 @@ describe('PortalService', () => {
     );
   });
 
+  it('omits devOtp in production when DEMO_MODE=false and returns devOtp in production when DEMO_MODE=true', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevDemoMode = process.env.DEMO_MODE;
+    try {
+      prisma.voucher.findFirst.mockResolvedValue({
+        id: voucherId,
+        number: 'VCH-2026-0001',
+        status: 'ISSUED',
+        netPayable: new Prisma.Decimal('4750.00'),
+      });
+      prisma.supplier.findFirst.mockResolvedValue({
+        id: supplierId,
+        phone: '+254712345678',
+      });
+
+      process.env.NODE_ENV = 'production';
+      process.env.DEMO_MODE = 'false';
+      const prodRes = await service.requestVoucherOtp(ctx, voucherId, '127.0.0.1');
+      expect(prodRes.devOtp).toBeUndefined();
+
+      process.env.DEMO_MODE = 'true';
+      const demoProdRes = await service.requestVoucherOtp(ctx, voucherId, '127.0.0.1');
+      expect(demoProdRes.devOtp).toMatch(/^[0-9]{6}$/);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+      process.env.DEMO_MODE = prevDemoMode;
+    }
+  });
+
   it('rejects wrong OTP codes, increments attempts, and blocks at 5 failed attempts', async () => {
     const validHash = hashOtp('123456');
     prisma.voucher.findFirst.mockResolvedValue({

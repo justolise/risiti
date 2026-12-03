@@ -282,7 +282,7 @@ export default function PortalPage() {
                 key={item.step}
                 type="button"
                 onClick={() => setStep(item.step)}
-                className={`min-h-9 shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors ${
+                className={`min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors ${
                   active
                     ? "bg-primary text-white dark:text-bg"
                     : "bg-surface-2 text-muted hover:text-text"
@@ -296,6 +296,14 @@ export default function PortalPage() {
       </header>
 
       <main className="mx-auto max-w-120 space-y-5 px-4 py-6">
+        {data.demoMode && (
+          <div
+            role="note"
+            className="rounded-lg bg-warning-bg p-3 text-sm font-medium text-warning inset-ring inset-ring-warning/20"
+          >
+            Demo mode: no real SMS or KRA calls are made.
+          </div>
+        )}
         {step === 1 && (
           <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
             <h1 className="text-2xl font-bold tracking-tight">

@@ -23,7 +23,7 @@ import { PrismaModule } from './prisma/prisma.module';
 export function buildAppModuleMetadata(options?: {
   demoJobsEnabled?: boolean;
 }): ModuleMetadata {
-  const demoJobsEnabled = options?.demoJobsEnabled ?? env.DEMO_JOBS_ENABLED;
+  const demoJobsEnabled = options?.demoJobsEnabled ?? (env.DEMO_JOBS_ENABLED || env.DEMO_MODE);
   return {
     imports: [
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),

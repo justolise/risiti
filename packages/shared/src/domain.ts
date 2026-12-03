@@ -319,6 +319,7 @@ export interface PortalExpenseOption {
 }
 
 export interface PortalPayload {
+  demoMode: boolean;
   organization: {
     name: string;
   };

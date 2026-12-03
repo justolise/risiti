@@ -25,6 +25,11 @@ const schema = z
     STORAGE_LOCAL_DIR: z.string().optional(),
     STORAGE_BUCKET: z.string().optional(),
     STORAGE_REGION: z.string().optional(),
+    S3_REGION: z.string().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((val) => val !== 'false'),
     STORAGE_ENDPOINT: z.string().optional(),
     STORAGE_ACCESS_KEY_ID: z.string().optional(),
     STORAGE_SECRET_ACCESS_KEY: z.string().optional(),
@@ -37,6 +42,10 @@ const schema = z
       .transform((val) => val === 'true'),
     DEMO_JOBS_ENABLED: z
       .enum(['true', 'false'])
+      .transform((val) => val === 'true'),
+    DEMO_MODE: z
+      .enum(['true', 'false'])
+      .optional()
       .transform((val) => val === 'true'),
     DATABASE_URL_TEST: z.string().optional(),
   })
@@ -51,9 +60,16 @@ const schema = z
       }
     }
     if (data.STORAGE_DRIVER === 's3') {
+      const region = data.S3_REGION?.trim() || data.STORAGE_REGION?.trim();
+      if (!region) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['STORAGE_REGION'],
+          message: 'S3_REGION or STORAGE_REGION is required when STORAGE_DRIVER=s3',
+        });
+      }
       const requiredS3Fields = [
         'STORAGE_BUCKET',
-        'STORAGE_REGION',
         'STORAGE_ENDPOINT',
         'STORAGE_ACCESS_KEY_ID',
         'STORAGE_SECRET_ACCESS_KEY',

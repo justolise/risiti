@@ -114,7 +114,9 @@ export class PortalService {
       throw new NotFoundException('This link is not valid or has expired.');
     }
 
+    const demoMode = process.env.DEMO_MODE === 'true' || env.DEMO_MODE;
     return {
+      demoMode,
       organization: {
         name: supplier.org.name,
       },
@@ -385,11 +387,13 @@ export class PortalService {
       `Risiti: Your code to accept voucher ${voucher.number} (KES ${netAmount}) is ${code}. It expires in 10 minutes.`,
     );
 
-    const isDevConsole = env.NODE_ENV !== 'production' && env.SMS_DRIVER === 'console';
+    const demoMode = process.env.DEMO_MODE === 'true' || env.DEMO_MODE;
+    const nodeEnv = process.env.NODE_ENV ?? env.NODE_ENV;
+    const exposeDevOtp = demoMode || (nodeEnv !== 'production' && env.SMS_DRIVER === 'console');
     return {
       voucherId: voucher.id,
       expiresAt: expiresAt.toISOString(),
-      ...(isDevConsole ? { devOtp: code } : {}),
+      ...(exposeDevOtp ? { devOtp: code } : {}),
     };
   }
 

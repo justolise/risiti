@@ -6,6 +6,7 @@ export interface S3StorageConfig {
   bucket: string;
   region: string;
   endpoint: string;
+  forcePathStyle: boolean;
   accessKeyId: string;
   secretAccessKey: string;
   defaultExpiresInSeconds: number;
@@ -19,7 +20,7 @@ export class S3StorageDriver implements StorageService {
     this.client = new S3Client({
       region: config.region,
       endpoint: config.endpoint,
-      forcePathStyle: true,
+      forcePathStyle: config.forcePathStyle,
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,
