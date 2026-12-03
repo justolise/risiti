@@ -113,21 +113,21 @@ export class PaymentsService {
     const paidAt = parsePaidAt(dto.paidAt);
 
     let mpesaReceipt: string | null = null;
+    const rawReceipt = dto.mpesaReceipt?.trim().toUpperCase();
     if (dto.method === 'MPESA_MANUAL') {
-      if (!dto.mpesaReceipt || !MPESA_CODE_RE.test(dto.mpesaReceipt)) {
+      if (!rawReceipt || !MPESA_CODE_RE.test(rawReceipt)) {
         throw new BadRequestException(
           'Enter a valid 10-character M-Pesa confirmation code (letters and digits).',
         );
       }
-      mpesaReceipt = dto.mpesaReceipt.toUpperCase();
-    } else if (dto.mpesaReceipt) {
-      const code = dto.mpesaReceipt.toUpperCase();
-      if (!MPESA_CODE_RE.test(code)) {
+      mpesaReceipt = rawReceipt;
+    } else if (rawReceipt) {
+      if (!MPESA_CODE_RE.test(rawReceipt)) {
         throw new BadRequestException(
           'Enter a valid 10-character M-Pesa confirmation code (letters and digits).',
         );
       }
-      mpesaReceipt = code;
+      mpesaReceipt = rawReceipt;
     }
 
     const existingRecorded = await this.prisma.payment.findMany({

@@ -8,6 +8,17 @@ const helveticaFonts = require('pdfmake/standard-fonts/Helvetica') as Record<str
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const courierFonts = require('pdfmake/standard-fonts/Courier') as Record<string, unknown>;
 
+const ALLOWED_STANDARD_FONTS = new Set([
+  'Helvetica',
+  'Helvetica-Bold',
+  'Helvetica-Oblique',
+  'Helvetica-BoldOblique',
+  'Courier',
+  'Courier-Bold',
+  'Courier-Oblique',
+  'Courier-BoldOblique',
+]);
+
 let fontsConfigured = false;
 function ensureFonts() {
   if (!fontsConfigured) {
@@ -15,6 +26,8 @@ function ensureFonts() {
       ...(helveticaFonts as Parameters<typeof pdfmake.setFonts>[0]),
       ...(courierFonts as Parameters<typeof pdfmake.setFonts>[0]),
     });
+    pdfmake.setUrlAccessPolicy(() => false);
+    pdfmake.setLocalAccessPolicy((resourcePath) => ALLOWED_STANDARD_FONTS.has(resourcePath));
     fontsConfigured = true;
   }
 }
