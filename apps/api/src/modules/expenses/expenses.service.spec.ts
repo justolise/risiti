@@ -1,5 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { MockKraAdapter } from '../../adapters/kra/kra.adapter';
 import type { PrismaService } from '../../prisma/prisma.service';
+import type { AuditService } from '../audit/audit.service';
 import type { StorageService } from '../storage/storage.interface';
 import { ExpensesService } from './expenses.service';
 
@@ -167,5 +170,151 @@ describe('ExpensesService', () => {
       where: { id: expenseId },
       data: { docStatus: 'COMPLIANT' },
     });
+  });
+
+  it('requires supplier KRA PIN, enforces duplicate invoice uniqueness, maps KRA failures to 422, and verifies COMPLIANT expenses', async () => {
+    const auditMock = { log: jest.fn().mockResolvedValue(undefined) };
+    const etimsPrisma = {
+      ...prisma,
+      supplier: { findFirst: jest.fn(), update: jest.fn().mockResolvedValue({}) },
+      expense: {
+        ...prisma.expense,
+        findFirst: jest.fn(),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      $transaction: jest.fn(),
+    };
+    etimsPrisma.$transaction.mockImplementation(
+      async (cb: (tx: unknown) => Promise<unknown>) => cb(etimsPrisma),
+    );
+
+    const kra = new MockKraAdapter('test');
+    const svc = new ExpensesService(
+      etimsPrisma as unknown as PrismaService,
+      storage,
+      kra,
+      auditMock as unknown as AuditService,
+    );
+
+    etimsPrisma.expense.findFirst.mockResolvedValueOnce({
+      id: expenseId,
+      supplierId,
+      amount: new Prisma.Decimal('5000.00'),
+      docStatus: 'AT_RISK',
+      etimsInvoiceNo: null,
+      etimsVerifiedAt: null,
+      supplier: { id: supplierId, kraPin: null, etimsReady: false, status: 'INFORMAL' },
+    });
+    await expect(
+      svc.verifyAndLinkEtims({
+        orgId,
+        expenseId,
+        invoiceNo: 'INV-2026-001',
+        actorType: 'USER',
+        actorId: userId,
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    // Duplicate check returns 409 Conflict
+    etimsPrisma.expense.findFirst
+      .mockResolvedValueOnce({
+        id: expenseId,
+        supplierId,
+        amount: new Prisma.Decimal('5000.00'),
+        docStatus: 'AT_RISK',
+        etimsInvoiceNo: null,
+        etimsVerifiedAt: null,
+        supplier: { id: supplierId, kraPin: 'P051234567Z', etimsReady: false, status: 'PENDING' },
+      })
+      .mockResolvedValueOnce({ id: 'other-expense-id' });
+    await expect(
+      svc.verifyAndLinkEtims({
+        orgId,
+        expenseId,
+        invoiceNo: 'INV-2026-001',
+        actorType: 'USER',
+        actorId: userId,
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    // Invoice ending in 0 returns 422 NOT_FOUND without updating expense
+    etimsPrisma.expense.findFirst
+      .mockResolvedValueOnce({
+        id: expenseId,
+        supplierId,
+        amount: new Prisma.Decimal('5000.00'),
+        docStatus: 'AT_RISK',
+        etimsInvoiceNo: null,
+        etimsVerifiedAt: null,
+        supplier: { id: supplierId, kraPin: 'P051234567Z', etimsReady: false, status: 'PENDING' },
+      })
+      .mockResolvedValueOnce(null);
+    await expect(
+      svc.verifyAndLinkEtims({
+        orgId,
+        expenseId,
+        invoiceNo: 'INV-2026-010',
+        actorType: 'USER',
+        actorId: userId,
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(etimsPrisma.expense.update).not.toHaveBeenCalled();
+
+    // Valid invoice verifies expense and upgrades supplier
+    jest.spyOn(svc, 'recomputeExpenseStatus').mockResolvedValue('COMPLIANT');
+    jest.spyOn(svc, 'getById').mockResolvedValue({
+      id: expenseId,
+      supplierId,
+      date: '2026-12-01',
+      description: 'Timber',
+      category: 'Materials',
+      amount: '5000.00',
+      docStatus: 'COMPLIANT',
+      etimsInvoiceNo: 'INV-2026-015',
+      etimsVerifiedAt: '2026-12-03T12:00:00.000Z',
+      supplier: { id: supplierId, name: 'Wanjiku', status: 'COMPLIANT', hasIdentity: true },
+      attachmentCounts: {
+        RECEIPT: 0,
+        PAYMENT_PROOF: 0,
+        SUPPLIER_ID: 0,
+        PIN_CERT: 0,
+        CONTRACT: 0,
+        OTHER: 0,
+      },
+      hasPaymentProof: false,
+      hasVoucher: false,
+      attachments: [],
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-03T12:00:00.000Z',
+    });
+    etimsPrisma.expense.findFirst
+      .mockResolvedValueOnce({
+        id: expenseId,
+        supplierId,
+        amount: new Prisma.Decimal('5000.00'),
+        docStatus: 'AT_RISK',
+        etimsInvoiceNo: null,
+        etimsVerifiedAt: null,
+        supplier: { id: supplierId, kraPin: 'P051234567Z', etimsReady: false, status: 'PENDING' },
+      })
+      .mockResolvedValueOnce(null);
+
+    const linked = await svc.verifyAndLinkEtims({
+      orgId,
+      expenseId,
+      invoiceNo: 'inv-2026-015',
+      actorType: 'USER',
+      actorId: userId,
+    });
+    expect(linked.verification.status).toBe('VERIFIED');
+    expect(linked.expense.docStatus).toBe('COMPLIANT');
+    expect(etimsPrisma.supplier.update).toHaveBeenCalledWith({
+      where: { id: supplierId },
+      data: { etimsReady: true, status: 'COMPLIANT' },
+    });
+    expect(auditMock.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'etims.verified', entityId: expenseId }),
+      etimsPrisma,
+    );
   });
 });
