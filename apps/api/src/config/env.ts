@@ -29,6 +29,9 @@ const schema = z
     STORAGE_ACCESS_KEY_ID: z.string().optional(),
     STORAGE_SECRET_ACCESS_KEY: z.string().optional(),
     STORAGE_SIGNED_URL_EXPIRES_SECONDS: z.coerce.number().int().positive(),
+    PORTAL_BASE_URL: z.string().url('PORTAL_BASE_URL must be a valid URL'),
+    KRA_ADAPTER: z.enum(['mock', 'live']),
+    SMS_DRIVER: z.enum(['console']),
   })
   .superRefine((data, ctx) => {
     if (data.STORAGE_DRIVER === 'local') {

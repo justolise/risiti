@@ -43,6 +43,18 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const VOUCHER_STATUSES = ['ISSUED', 'ACCEPTED', 'VOIDED'] as const;
 export type VoucherStatus = (typeof VOUCHER_STATUSES)[number];
 
+export const AUDIT_ACTOR_TYPES = ['USER', 'SUPPLIER', 'SYSTEM'] as const;
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
+
+export const INVITE_STATES = ['ACTIVE', 'EXPIRED', 'REVOKED', 'NONE'] as const;
+export type InviteState = (typeof INVITE_STATES)[number];
+
+export type KraVerifyStatus =
+  | 'VERIFIED'
+  | 'NOT_FOUND'
+  | 'AMOUNT_MISMATCH'
+  | 'PIN_MISMATCH';
+
 export const EXPENSE_CATEGORIES = [
   'Casual labour',
   'Professional fees',
@@ -131,7 +143,24 @@ export interface SupplierListItem {
 
 export interface SupplierDetail extends SupplierListItem {
   notes: string | null;
+  consentAt: string | null;
   attachments: AttachmentItem[];
+}
+
+export interface SupplierInviteInfo {
+  id: string;
+  state: InviteState;
+  expiresAt: string;
+  openedAt: string | null;
+  revokedAt: string | null;
+  remindersSent: number;
+  createdAt: string;
+}
+
+export interface CreateInviteResponse {
+  invite: SupplierInviteInfo;
+  portalUrl: string;
+  smsSent: boolean;
 }
 
 export interface SupplierSummary {
@@ -238,6 +267,90 @@ export interface PaginatedResult<T> {
   page: number;
   pageSize: number;
   total: number;
+}
+
+export interface KraVerifyResult {
+  status: KraVerifyStatus;
+  checkedAt: string;
+}
+
+export interface EtimsLinkResult {
+  expense: ExpenseDetail;
+  verification: KraVerifyResult;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorType: AuditActorType;
+  actorId: string | null;
+  action: string;
+  entity: string;
+  entityId: string;
+  before: unknown;
+  after: unknown;
+  ip: string | null;
+  createdAt: string;
+}
+
+export interface PortalVoucherItem {
+  id: string;
+  number: string;
+  status: VoucherStatus;
+  grossAmount: string;
+  whtRate: string;
+  whtAmount: string;
+  netPayable: string;
+  issuedAt: string;
+  acceptedAt: string | null;
+  acceptedByName: string | null;
+  expenseDescription: string;
+  expenseDate: string;
+}
+
+export interface PortalExpenseOption {
+  id: string;
+  description: string;
+  date: string;
+  amount: string;
+  docStatus: DocStatus;
+  etimsInvoiceNo: string | null;
+  etimsVerifiedAt: string | null;
+}
+
+export interface PortalPayload {
+  organization: {
+    name: string;
+  };
+  supplier: {
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    kraPin: string | null;
+    nationalIdMasked: string | null;
+    hasNationalId: boolean;
+    etimsReady: boolean;
+    consentAt: string | null;
+    status: SupplierStatus;
+  };
+  attachments: AttachmentItem[];
+  vouchers: PortalVoucherItem[];
+  expenses: PortalExpenseOption[];
+  invite: {
+    expiresAt: string;
+    openedAt: string | null;
+  };
+}
+
+export interface PortalOtpResponse {
+  voucherId: string;
+  expiresAt: string;
+  devOtp?: string;
+}
+
+export interface PortalAcceptVoucherResponse {
+  voucher: PortalVoucherItem;
+  otpUsedAt: string;
 }
 
 const kesFormatter = new Intl.NumberFormat('en-KE', {
