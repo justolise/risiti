@@ -17,6 +17,11 @@
   --color-danger-bg: #FEE2E2;
   --color-info: #1D4ED8;
   --color-info-bg: #DBEAFE;
+  --color-chart-compliant: #15803D;
+  --color-chart-supported: #D97706;
+  --color-chart-risk: #B91C1C;
+  --color-chart-grid: #E2E8F0;
+  --color-chart-axis: #64748B;
 
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
@@ -55,6 +60,11 @@
   --color-danger-bg: #3F1414;
   --color-info: #60A5FA;
   --color-info-bg: #14213F;
+  --color-chart-compliant: #4ADE80;
+  --color-chart-supported: #FBBF24;
+  --color-chart-risk: #F87171;
+  --color-chart-grid: #243049;
+  --color-chart-axis: #94A3B8;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);

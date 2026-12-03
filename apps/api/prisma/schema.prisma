@@ -58,6 +58,13 @@ enum AuditActorType {
   SYSTEM
 }
 
+enum NotificationType {
+  AT_RISK_STALE
+  INVITE_UNOPENED
+  MONTHLY_SUMMARY
+  SYSTEM
+}
+
 model Organization {
   id               String           @id @default(uuid())
   name             String
@@ -75,6 +82,7 @@ model Organization {
   vouchers         Voucher[]
   supplierInvites  SupplierInvite[]
   auditLogs        AuditLog[]
+  notifications    Notification[]
 }
 
 model User {
@@ -94,27 +102,29 @@ model User {
   issuedVouchers Voucher[]        @relation("VoucherIssuedBy")
   voidedVouchers Voucher[]        @relation("VoucherVoidedBy")
   createdInvites SupplierInvite[] @relation("InviteCreatedBy")
+  notifications  Notification[]
 
   @@index([orgId])
 }
 
 model Supplier {
-  id          String           @id @default(uuid())
-  orgId       String
-  name        String
-  phone       String
-  email       String?
-  kraPin      String?
-  nationalId  String?
-  category    String?
-  status      SupplierStatus   @default(INFORMAL)
-  notes       String?
-  etimsReady  Boolean          @default(false)
-  consentAt   DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  deletedAt   DateTime?
-  org         Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id             String           @id @default(uuid())
+  orgId          String
+  name           String
+  phone          String
+  email          String?
+  kraPin         String?
+  nationalId     String?
+  category       String?
+  status         SupplierStatus   @default(INFORMAL)
+  notes          String?
+  etimsReady     Boolean          @default(false)
+  consentAt      DateTime?
+  lastReminderAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+  org            Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   expenses    Expense[]
   attachments Attachment[]
   invites     SupplierInvite[]
@@ -287,4 +297,21 @@ model AuditLog {
 
   @@index([orgId, createdAt])
   @@index([entity, entityId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  orgId     String
+  userId    String?
+  type      NotificationType
+  title     String
+  body      String
+  linkPath  String?
+  dedupeKey String           @unique
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  org       Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, userId, readAt])
 }

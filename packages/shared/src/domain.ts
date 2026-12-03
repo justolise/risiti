@@ -354,6 +354,119 @@ export interface PortalAcceptVoucherResponse {
   otpUsedAt: string;
 }
 
+export const NOTIFICATION_TYPES = [
+  'AT_RISK_STALE',
+  'INVITE_UNOPENED',
+  'MONTHLY_SUMMARY',
+  'SYSTEM',
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export interface NotificationItem {
+  id: string;
+  userId: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  linkPath: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface DashboardExposureMetrics {
+  total: string;
+  compliantValue: string;
+  supportedValue: string;
+  atRiskValue: string;
+  compliantPct: string;
+  exposureAtRisk: string;
+  exposureDefensible: string;
+}
+
+export interface DashboardSummaryDeltas {
+  totalPct: string | null;
+  compliantPctPoints: string | null;
+  exposureAtRiskPct: string | null;
+  exposureDefensiblePct: string | null;
+}
+
+export interface DashboardSummaryResponse extends DashboardExposureMetrics {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  corporateTaxRate: string;
+  expenseCount: number;
+  suppliersNeedingOnboarding: number;
+  previous: DashboardExposureMetrics;
+  deltas: DashboardSummaryDeltas;
+}
+
+export interface DashboardTrendPoint {
+  month: string;
+  atRiskExposure: string;
+  defensibleExposure: string;
+  totalSpend: string;
+  compliantPct: string;
+}
+
+export interface TopRiskSupplierItem {
+  supplierId: string;
+  name: string;
+  atRiskAmount: string;
+  totalSpend: string;
+  compliantShare: string;
+}
+
+export type ActionQueueNextAction =
+  | 'Add supplier ID or KRA PIN'
+  | 'Record payment'
+  | 'Issue voucher'
+  | 'Add eTIMS invoice';
+
+export interface ActionQueueItem {
+  id: string;
+  date: string;
+  supplierId: string;
+  supplierName: string;
+  description: string;
+  amount: string;
+  ageDays: number;
+  nextAction: ActionQueueNextAction;
+}
+
+export interface ExposureReportRow {
+  date: string;
+  supplierName: string;
+  supplierKraPin: string;
+  category: string;
+  description: string;
+  amount: string;
+  docStatus: DocStatus;
+  estimatedExposure: string;
+  voucherNumber: string;
+  mpesaCodes: string;
+  etimsInvoiceNo: string;
+}
+
+export interface ExposureReportResponse {
+  from: string;
+  to: string;
+  corporateTaxRate: string;
+  rows: ExposureReportRow[];
+  totals: {
+    amount: string;
+    estimatedExposure: string;
+    rowCount: number;
+  };
+}
+
+export interface RunRemindersResult {
+  staleNotificationsCreated: number;
+  inviteRemindersSent: number;
+  suppliersMarkedUnresponsive: number;
+}
+
 const kesFormatter = new Intl.NumberFormat('en-KE', {
   style: 'currency',
   currency: 'KES',

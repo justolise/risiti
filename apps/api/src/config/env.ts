@@ -32,6 +32,13 @@ const schema = z
     PORTAL_BASE_URL: z.string().url('PORTAL_BASE_URL must be a valid URL'),
     KRA_ADAPTER: z.enum(['mock', 'live']),
     SMS_DRIVER: z.enum(['console']),
+    REMINDERS_ENABLED: z
+      .enum(['true', 'false'])
+      .transform((val) => val === 'true'),
+    DEMO_JOBS_ENABLED: z
+      .enum(['true', 'false'])
+      .transform((val) => val === 'true'),
+    DATABASE_URL_TEST: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.STORAGE_DRIVER === 'local') {
