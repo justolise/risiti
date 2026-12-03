@@ -35,3 +35,14 @@ _Record each step you took for apps/api/ and apps/web/, and every issue you reso
   1. Generate a supplier portal link on `/suppliers/:id`, open `/portal/:token` in a clean browser session, confirm `openedAt` timestamps cleanly on first load, and confirm details + consent + `PIN_CERT`/`SUPPLIER_ID` upload.
   2. Issue a voucher for an expense with that supplier, request the 6-digit OTP on `/portal/:token`, verify failed attempts lock at 5 tries, accept with valid OTP, and check the regenerated voucher PDF includes `"Accepted by <name> on <date>"`.
   3. Verify an eTIMS invoice ending in `0` (`422` Not found), `9` (`422` Amount mismatch), and a normal invoice (`200` `COMPLIANT`, upgrading the supplier to `etimsReady=true, status=COMPLIANT`), then confirm OWNER can unlink it (`DELETE /api/v1/expenses/:id/etims`) and inspect all events under Settings -> Activity log.
+
+## Day 5 — Risk Dashboard, Exposure CSV, Notifications & Automated Reminders
+
+- **New required env vars (`apps/api`)**:
+  - `REMINDERS_ENABLED`: `true` or `false`. Enables `@nestjs/schedule` cron execution inside the API process (`Africa/Nairobi`).
+  - `DEMO_JOBS_ENABLED`: `true` or `false`. Keep `false` in production so `POST /api/v1/jobs/run-reminders` is omitted (`404`). Set `true` only for demos or staging verification.
+  - `DATABASE_URL_TEST`: Test PostgreSQL URL used only when running `pnpm --filter risiti-api test:e2e`.
+- **Database migration**:
+  - Run `pnpm --filter risiti-api migrate:deploy` to apply `20261204000000_day5_notifications` (`Notification`, `NotificationType`, and `Supplier.lastReminderAt`).
+- **In-process cron hosting note**:
+  - Reminder jobs run inside the NestJS API process using `@nestjs/schedule` (`Africa/Nairobi`). On free-tier PaaS hosts that sleep/scale to zero on idle, scheduled `08:00` crons will not fire while the container is asleep; use either an always-on instance, a lightweight uptime keep-alive ping against `/api/v1/health`, or an external scheduler (e.g., cron / GitHub Actions) calling a dedicated protected trigger endpoint.

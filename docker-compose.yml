@@ -14,6 +14,6 @@ services:
       POSTGRES_PASSWORD: risiti
       POSTGRES_DB: risiti_test
     ports: ["5433:5432"]
-    tmpfs: ["/var/lib/postgresql/data"]
+    tmpfs: ["/var/lib/postgresql"]
 volumes:
   pgdata:
