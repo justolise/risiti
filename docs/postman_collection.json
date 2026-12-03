@@ -1,0 +1,306 @@
+{
+  "info": {
+    "name": "Risiti API",
+    "description": "Postman collection for Risiti informal supplier documentation, vouchers, portal, eTIMS verification, dashboard, and reporting.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "supplierId", "value": "" },
+    { "key": "expenseId", "value": "" },
+    { "key": "voucherId", "value": "" },
+    { "key": "portalToken", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Organisation",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Wanjiru Kariuki\",\n  \"email\": \"owner@example.co.ke\",\n  \"password\": \"StrongPass#123\",\n  \"businessName\": \"Savannah Events Ltd\",\n  \"kraPin\": \"P051234567Z\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) {",
+                  "    pm.collectionVariables.set('token', data.accessToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@demo.risiti.local\",\n  \"password\": \"Demo#12345\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suppliers & Invites",
+      "item": [
+        {
+          "name": "Create Supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('supplierId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kamau Hardware\",\n  \"phone\": \"0712345678\",\n  \"kraPin\": \"A012345678Z\",\n  \"nationalId\": \"28451903\",\n  \"category\": \"Materials\"\n}"
+            },
+            "url": "{{baseUrl}}/suppliers"
+          }
+        },
+        {
+          "name": "List Suppliers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/suppliers?page=1&pageSize=25"
+          }
+        },
+        {
+          "name": "Create Supplier Invite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const url = pm.response.json().portalUrl;",
+                  "  if (url && url.includes('/portal/')) {",
+                  "    pm.collectionVariables.set('portalToken', url.split('/portal/')[1]);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"sendSms\": true\n}" },
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}/invite"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses, Payments, Vouchers & eTIMS",
+      "item": [
+        {
+          "name": "Create Expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('expenseId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"date\": \"2026-12-01\",\n  \"description\": \"Timber boards for stage\",\n  \"category\": \"Materials\",\n  \"amount\": \"15000.00\"\n}"
+            },
+            "url": "{{baseUrl}}/expenses"
+          }
+        },
+        {
+          "name": "Record M-Pesa Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"MPESA_MANUAL\",\n  \"amount\": \"15000.00\",\n  \"paidAt\": \"2026-12-01T10:30:00.000Z\",\n  \"mpesaReceipt\": \"QK99881122\"\n}"
+            },
+            "url": "{{baseUrl}}/expenses/{{expenseId}}/payments"
+          }
+        },
+        {
+          "name": "Issue Payment Voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('voucherId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/expenses/{{expenseId}}/voucher"
+          }
+        },
+        {
+          "name": "Verify & Link eTIMS Invoice",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceNo\": \"INV-2026-015\"\n}"
+            },
+            "url": "{{baseUrl}}/expenses/{{expenseId}}/etims"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier Portal (Public)",
+      "item": [
+        {
+          "name": "Get Portal Data",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/portal/{{portalToken}}"
+          }
+        },
+        {
+          "name": "Confirm Profile & Consent",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kraPin\": \"A012345678Z\",\n  \"consent\": true\n}"
+            },
+            "url": "{{baseUrl}}/portal/{{portalToken}}/profile"
+          }
+        },
+        {
+          "name": "Request Voucher OTP",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/portal/{{portalToken}}/vouchers/{{voucherId}}/otp"
+          }
+        },
+        {
+          "name": "Accept Voucher with OTP",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\",\n  \"acceptedByName\": \"Kamau Hardware\"\n}"
+            },
+            "url": "{{baseUrl}}/portal/{{portalToken}}/vouchers/{{voucherId}}/accept"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard, Reports & Notifications",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/summary"
+          }
+        },
+        {
+          "name": "Download Exposure CSV",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/exposure?format=csv"
+          }
+        },
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Run Demo Reminders (OWNER + DEMO_MODE)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/jobs/run-reminders"
+          }
+        }
+      ]
+    }
+  ]
+}

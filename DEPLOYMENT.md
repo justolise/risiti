@@ -1,48 +1,116 @@
-# Deployment
+# Deployment Guide
 
-_Record each step you took for apps/api/ and apps/web/, and every issue you resolved._
+Target architecture: **Supabase** (PostgreSQL + Private S3-compatible Storage) + **Render** (Docker/Node NestJS API) + **Vercel or Cloudflare Pages** (React/Vite static SPA).
 
-## Day 2 — Suppliers, Expenses & Attachments
+> Always wake your Render API and Supabase project **at least 5 minutes before the demo** so cold starts or paused free-tier instances do not delay the first request.
 
-- **New required env vars (`apps/api`)**:
-  - `FIELD_ENCRYPTION_KEY`: 32-byte key encoded as base64 (`openssl rand -base64 32`) used for AES-256-GCM encryption of supplier National IDs.
-  - `STORAGE_DRIVER`: `local` or `s3`.
-  - For `local`: set `STORAGE_LOCAL_DIR` (defaults to `./uploads`; served only through authenticated `GET /api/v1/attachments/:id/url`).
-  - For `s3` (e.g. Supabase Storage S3 compatibility): keep the bucket private and set `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, and optionally `STORAGE_SIGNED_URL_EXPIRES_SECONDS` (default `300`).
-- **Database migration**:
-  - Run `pnpm --filter risiti-api migrate:deploy` (executes `prisma migrate deploy`) before starting `apps/api`.
+---
 
-## Day 3 — Payments, Vouchers & Tax Settings
+## Part 1 — What You Must Provision Manually (Supabase, Render, Vercel/Cloudflare)
 
-- **Database migration**:
-  - Run `pnpm --filter risiti-api migrate:deploy` to apply `20261203120000_day3_payments_vouchers` (`Payment`, `WhtRate`, `Voucher`).
-- **PDF generation**:
-  - Voucher PDFs are generated server-side with `pdfmake` using its bundled standard fonts (`Helvetica` and `Courier`). No Chromium/headless browser or extra OS packages are required.
-- **No new environment variables**:
-  - Reuses the existing `STORAGE_DRIVER` (`local` or `s3`) to store generated PDFs at `org/{orgId}/vouchers/{voucherId}.pdf`.
-- **Manual concurrency check (when PostgreSQL is available)**:
-  - Issue 20 vouchers concurrently against one organisation (`Promise.all` calling `POST /api/v1/expenses/:id/voucher` across 20 expenses) and confirm 20 unique sequential numbers `PV-YYYY-00001` through `PV-YYYY-00020` with no collisions.
+### Step 1: Supabase (Database + Private Storage)
+1. Create a new Supabase project and choose a strong Postgres password.
+2. Copy **two** database URLs from **Project Settings -> Database -> Connection string**:
+   - `DATABASE_URL` (Transaction pooler, port `6543`, append `?pgbouncer=true&connection_limit=1`).
+   - `DIRECT_URL` (Direct/Session connection, port `5432`, required by `prisma migrate deploy`).
+3. Create a **private** Storage bucket named `risiti-attachments` (keep **Public bucket = OFF**).
+4. Under **Project Settings -> Storage -> S3 Access Keys**, generate an Access Key ID and Secret Access Key, and note your S3 Endpoint URL (`https://<project-ref>.storage.supabase.co/storage/v1/s3`) and Region (usually `us-east-1` or your project region).
 
-## Day 4 — Supplier Portal, OTP Acceptance, eTIMS & Audit Log
+### Step 2: Generate Production Secrets Locally
+Run these commands in your terminal and save the outputs for Render:
+```bash
+# JWT_SECRET (min 16 chars)
+openssl rand -hex 32
 
-- **New required env vars (`apps/api`)**:
-  - `PORTAL_BASE_URL`: Public frontend base URL (e.g. `https://app.risiti.example`) used to construct `/portal/:token` links returned by `POST /api/v1/suppliers/:id/invite`.
-  - `KRA_ADAPTER`: `mock` (deterministic simulator) or `live` (`LiveKraAdapterStub` until live GavaConnect integration).
-  - `SMS_DRIVER`: `console` (dev/test logger; redacts message bodies when `NODE_ENV=production` and never exposes `devOtp` in API responses outside non-production console mode).
-- **Database migration**:
-  - Run `pnpm --filter risiti-api migrate:deploy` to apply `20261203180000_day4_portal_etims` (`SupplierInvite`, `VoucherOtp`, `AuditLog`, `Supplier.consentAt`, `Voucher.acceptedIp`, and unique index on `(orgId, supplierId, etimsInvoiceNo)`).
-- **Manual e2e verification checklist (when PostgreSQL is available)**:
-  1. Generate a supplier portal link on `/suppliers/:id`, open `/portal/:token` in a clean browser session, confirm `openedAt` timestamps cleanly on first load, and confirm details + consent + `PIN_CERT`/`SUPPLIER_ID` upload.
-  2. Issue a voucher for an expense with that supplier, request the 6-digit OTP on `/portal/:token`, verify failed attempts lock at 5 tries, accept with valid OTP, and check the regenerated voucher PDF includes `"Accepted by <name> on <date>"`.
-  3. Verify an eTIMS invoice ending in `0` (`422` Not found), `9` (`422` Amount mismatch), and a normal invoice (`200` `COMPLIANT`, upgrading the supplier to `etimsReady=true, status=COMPLIANT`), then confirm OWNER can unlink it (`DELETE /api/v1/expenses/:id/etims`) and inspect all events under Settings -> Activity log.
+# FIELD_ENCRYPTION_KEY (exact 32 bytes base64 for AES-256-GCM)
+openssl rand -base64 32
+```
 
-## Day 5 — Risk Dashboard, Exposure CSV, Notifications & Automated Reminders
+### Step 3: Deploy the API (`apps/api`) on Render
+1. Push your repository to GitHub (`main` branch).
+2. In Render, click **New + -> Blueprint** (uses root [`render.yaml`](./render.yaml)) OR create a **Web Service** manually using:
+   - **Root Directory**: `.` (monorepo root, or Docker context `.` with Dockerfile path `apps/api/Dockerfile`)
+   - **Build Command**: `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @risiti/shared build && pnpm --filter risiti-api exec prisma generate && pnpm --filter risiti-api build`
+   - **Pre-Deploy Command**: `pnpm --filter risiti-api migrate:deploy`
+   - **Start Command**: `node apps/api/dist/main.js`
+   - **Health Check Path**: `/api/v1/health`
+3. Paste all production environment variables (checklist below), temporarily leaving `WEB_ORIGIN` and `PORTAL_BASE_URL` ready to update once Vercel/Cloudflare gives your frontend domain.
+4. *(Demo deployment only)* To load demo data once against your Supabase DB from your machine with `DIRECT_URL` set in `apps/api/.env`:
+   ```bash
+   pnpm --filter risiti-api migrate:deploy
+   pnpm --filter risiti-api seed:demo
+   ```
 
-- **New required env vars (`apps/api`)**:
-  - `REMINDERS_ENABLED`: `true` or `false`. Enables `@nestjs/schedule` cron execution inside the API process (`Africa/Nairobi`).
-  - `DEMO_JOBS_ENABLED`: `true` or `false`. Keep `false` in production so `POST /api/v1/jobs/run-reminders` is omitted (`404`). Set `true` only for demos or staging verification.
-  - `DATABASE_URL_TEST`: Test PostgreSQL URL used only when running `pnpm --filter risiti-api test:e2e`.
-- **Database migration**:
-  - Run `pnpm --filter risiti-api migrate:deploy` to apply `20261204000000_day5_notifications` (`Notification`, `NotificationType`, and `Supplier.lastReminderAt`).
-- **In-process cron hosting note**:
-  - Reminder jobs run inside the NestJS API process using `@nestjs/schedule` (`Africa/Nairobi`). On free-tier PaaS hosts that sleep/scale to zero on idle, scheduled `08:00` crons will not fire while the container is asleep; use either an always-on instance, a lightweight uptime keep-alive ping against `/api/v1/health`, or an external scheduler (e.g., cron / GitHub Actions) calling a dedicated protected trigger endpoint.
+### Step 4: Deploy the Frontend (`apps/web`) on Vercel or Cloudflare Pages
+1. Create a new project pointing to the same GitHub repository:
+   - **Root Directory**: `apps/web` *(or build from repo root with `pnpm --filter @risiti/shared build && pnpm --filter risiti-client build` and output directory `apps/web/dist`)*
+   - **Vercel**: [`apps/web/vercel.json`](./apps/web/vercel.json) handles SPA route rewrites (`/(.*) -> /index.html`).
+   - **Cloudflare Pages**: [`apps/web/public/_redirects`](./apps/web/public/_redirects) (`/* /index.html 200`) handles SPA route rewrites cleanly.
+2. Add build-time environment variable:
+   - `VITE_API_URL=https://<your-render-service>.onrender.com/api/v1` (must end in `/api/v1`, **no trailing slash**).
+3. Redeploy if `VITE_API_URL` changed (Vite bakes `VITE_*` variables at build time).
+4. Copy the live frontend URL (`https://<your-app>.vercel.app`, **no trailing slash**) into Render's `WEB_ORIGIN` and `PORTAL_BASE_URL`, then restart/redeploy the Render service.
+
+### Step 5: Verify Live Stack with Smoke Script
+```bash
+API_URL=https://<your-api>.onrender.com/api/v1 WEB_URL=https://<your-web>.vercel.app ./scripts/smoke.sh
+```
+
+---
+
+## Part 2 — Production Environment Checklist
+
+| Target | Variable | Example / Action | Secret? |
+| --- | --- | --- | --- |
+| API | `NODE_ENV` | `production` | No |
+| API | `HOST` | `0.0.0.0` | No |
+| API | `PORT` | `3000` (or platform `$PORT`) | No |
+| API | `API_PREFIX` | `api/v1` | No |
+| API | `WEB_ORIGIN` | `https://risiti.vercel.app` (exact origin, **no trailing slash**) | No |
+| API | `PORTAL_BASE_URL` | `https://risiti.vercel.app` (**no trailing slash**) | No |
+| API | `DATABASE_URL` | Supabase transaction pooler URL (`?pgbouncer=true&connection_limit=1`) | **Yes** |
+| API | `DIRECT_URL` | Supabase direct/session URL (used by Prisma migrations) | **Yes** |
+| API | `JWT_SECRET` | Output of `openssl rand -hex 32` | **Yes** |
+| API | `JWT_EXPIRES_IN` | `7d` | No |
+| API | `FIELD_ENCRYPTION_KEY` | Output of `openssl rand -base64 32` | **Yes** |
+| API | `STORAGE_DRIVER` | `s3` | No |
+| API | `STORAGE_BUCKET` | `risiti-attachments` | No |
+| API | `STORAGE_REGION` / `S3_REGION` | `us-east-1` (match Supabase project region) | No |
+| API | `S3_FORCE_PATH_STYLE` | `true` | No |
+| API | `STORAGE_ENDPOINT` | `https://<ref>.storage.supabase.co/storage/v1/s3` | No |
+| API | `STORAGE_ACCESS_KEY_ID` | Supabase S3 Access Key ID | **Yes** |
+| API | `STORAGE_SECRET_ACCESS_KEY` | Supabase S3 Secret Access Key | **Yes** |
+| API | `STORAGE_SIGNED_URL_EXPIRES_SECONDS` | `300` | No |
+| API | `KRA_ADAPTER` | `mock` | No |
+| API | `SMS_DRIVER` | `console` | No |
+| API | `REMINDERS_ENABLED` | `true` | No |
+| API | `DEMO_JOBS_ENABLED` | `false` (`true` for demo only) | No |
+| API | `DEMO_MODE` | `false` (**MUST be `false` for any real production deployment**) | No |
+| Client | `VITE_API_URL` | `https://risiti-api.onrender.com/api/v1` (ends in `/api/v1`) | No |
+
+---
+
+## Free-Tier Realities & Cron Notes
+
+- **Render Free Tier Cold Starts**: Free Render instances spin down after ~15 minutes of inactivity, causing 30–50 s cold starts on the first request.
+- **In-Process Cron Jobs**: Daily (`08:00` Nairobi) and monthly reminder crons run inside the NestJS process via `@nestjs/schedule`. When a free-tier container sleeps, scheduled crons **will not execute**. Options: (1) upgrade to an always-on instance, (2) configure an external uptime keep-alive ping every 10 minutes hitting `/api/v1/health`, or (3) trigger scheduled tasks externally via cron/GitHub Actions against a protected endpoint.
+- **Supabase Free Tier**: Free Supabase projects pause after 7 days of zero DB activity; wake the project 5 minutes before demos.
+
+---
+
+## Problems and Fixes
+
+| Symptom | Root Cause | Fix |
+| --- | --- | --- |
+| Nest cannot resolve dependency on startup | Provider not imported or exported from module | Export service from owning module or mark helper module `@Global()`, and import module in `AppModule`. |
+| Browser blocks requests with CORS error | `WEB_ORIGIN` has a trailing slash or wrong scheme/host | Set `WEB_ORIGIN` to the exact origin with no trailing `/` (e.g. `https://app.example.com`). |
+| Crash on start (`Cannot find module '@prisma/client'` or outdated types) | `prisma generate` skipped during build | Include `pnpm --filter risiti-api exec prisma generate` before `nest build` (done in `Dockerfile` and `render.yaml`). |
+| `404` when refreshing `/dashboard` or opening `/portal/:token` directly | Static host looks for literal file path instead of SPA `index.html` | Keep [`apps/web/vercel.json`](./apps/web/vercel.json) (Vercel) and [`apps/web/public/_redirects`](./apps/web/public/_redirects) (Cloudflare Pages). |
+| Auth requests fail with `"invalid signature"` | `JWT_SECRET` rotated or mismatched across environments/restarts | Set a stable `JWT_SECRET` in Render env vars and clear `localStorage['risiti.token']` if switching environments. |
+| `prisma migrate deploy` hangs or fails through pooler | Transaction pooler (`pgbouncer`) does not support Prisma migration advisory locks | Keep pooled URL in `DATABASE_URL` and direct session URL (port `5432`) in `DIRECT_URL` in `schema.prisma`. |
+| File uploads or signed URL downloads return 403 / signature errors | Missing S3 keys, public bucket misconfiguration, or virtual-host DNS routing | Keep bucket private, set `STORAGE_ACCESS_KEY_ID` + `STORAGE_SECRET_ACCESS_KEY`, and keep `S3_FORCE_PATH_STYLE=true`. |
+| Slow first login / API timeout after idle period | Render free container or paused Supabase DB waking up | Visit `/api/v1/health` 5 minutes before demo or add a keep-alive ping. |
+
+## Issues I Hit (TODO)
+
+- TODO: Record any environment-specific deployment hiccups encountered during live Supabase / Render / Vercel setup and how you resolved them.
