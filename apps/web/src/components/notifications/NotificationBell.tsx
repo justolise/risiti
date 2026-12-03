@@ -1,17 +1,17 @@
-import { Bell, CheckCheck, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { NotificationItem } from '../../lib/doc-status';
+import { Bell, CheckCheck, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { NotificationItem } from "../../lib/doc-status";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
   useUnreadNotificationCount,
-} from '../../lib/hooks/useNotifications';
-import { formatRelativeTime } from '../../lib/nairobi-dates';
-import { Button } from '../ui/Button';
-import { ErrorBanner } from '../ui/ErrorBanner';
-import { Skeleton } from '../ui/Skeleton';
+} from "../../lib/hooks/useNotifications";
+import { formatRelativeTime } from "../../lib/nairobi-dates";
+import { Button } from "../ui/Button";
+import { ErrorBanner } from "../ui/ErrorBanner";
+import { Skeleton } from "../ui/Skeleton";
 
 export function NotificationBell() {
   const navigate = useNavigate();
@@ -38,14 +38,14 @@ export function NotificationBell() {
     focusables?.[0]?.focus();
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         setOpen(false);
         buttonRef.current?.focus();
         return;
       }
 
-      if (e.key === 'Tab' && panelEl) {
+      if (e.key === "Tab" && panelEl) {
         const list = Array.from(
           panelEl.querySelectorAll<HTMLElement>(
             'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
@@ -76,11 +76,11 @@ export function NotificationBell() {
       }
     }
 
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleOutsideClick);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleOutsideClick);
     };
   }, [open]);
 
@@ -103,7 +103,7 @@ export function NotificationBell() {
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((prev) => !prev)}
@@ -118,23 +118,28 @@ export function NotificationBell() {
             aria-hidden
             className="absolute top-1.5 right-1.5 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-4 text-white"
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
         <>
-          <div className="fixed inset-0 z-30 bg-black/40 sm:hidden" aria-hidden />
+          <div
+            className="fixed inset-0 z-30 bg-black/40 sm:hidden"
+            aria-hidden
+          />
           <div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Notifications"
-            className="fixed inset-0 z-40 flex flex-col bg-surface sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:max-h-[460px] sm:w-96 sm:rounded-lg sm:border sm:border-border sm:shadow-md"
+            className="fixed inset-0 z-40 flex flex-col bg-surface sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:max-h-115 sm:w-96 sm:rounded-lg sm:border sm:border-border sm:shadow-md"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <h2 className="text-base font-semibold text-text">Notifications</h2>
+              <h2 className="text-base font-semibold text-text">
+                Notifications
+              </h2>
               <div className="flex items-center gap-1">
                 {unreadCount > 0 && (
                   <Button
@@ -188,13 +193,13 @@ export function NotificationBell() {
                           type="button"
                           onClick={() => void handleSelectItem(item)}
                           className={`flex w-full cursor-pointer items-start gap-3 rounded-md px-3 py-3 text-left transition-colors hover:bg-surface-2 ${
-                            isUnread ? 'bg-primary-soft/25' : ''
+                            isUnread ? "bg-primary-soft/25" : ""
                           }`}
                         >
                           <span
                             aria-hidden
                             className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                              isUnread ? 'bg-primary' : 'bg-transparent'
+                              isUnread ? "bg-primary" : "bg-transparent"
                             }`}
                           />
                           <div className="min-w-0 flex-1">
@@ -206,7 +211,9 @@ export function NotificationBell() {
                                 {formatRelativeTime(item.createdAt)}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-xs text-muted">{item.body}</p>
+                            <p className="mt-0.5 text-xs text-muted">
+                              {item.body}
+                            </p>
                           </div>
                         </button>
                       </li>
