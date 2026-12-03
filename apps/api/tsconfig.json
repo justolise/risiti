@@ -12,6 +12,7 @@
     "sourceMap": true,
     "incremental": true,
     "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
+    "types": ["node", "jest", "multer"],
     "strictPropertyInitialization": false
   },
   "include": ["src/**/*"]

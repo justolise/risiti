@@ -1,7 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
-import { json, urlencoded } from 'express';
 import request from 'supertest';
 import { buildAppModuleMetadata } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
@@ -20,10 +20,10 @@ export async function createE2eApp(options?: {
   demoJobsEnabled?: boolean;
 }): Promise<{ app: INestApplication; prisma: PrismaService }> {
   const moduleRef = await Test.createTestingModule(buildAppModuleMetadata(options)).compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication<NestExpressApplication>();
   app.use(requestIdMiddleware);
-  app.use(json({ limit: '1mb' }));
-  app.use(urlencoded({ limit: '1mb', extended: true }));
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.setGlobalPrefix(env.API_PREFIX);
   app.useGlobalPipes(
     new ValidationPipe({
