@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppShell } from './layouts/AppShell';
-import ComingSoonPage from './pages/ComingSoonPage';
 import DashboardPage from './pages/DashboardPage';
 import ExpenseFormPage from './pages/ExpenseFormPage';
 import ExpensesPage from './pages/ExpensesPage';
@@ -9,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PortalPage from './pages/PortalPage';
 import RegisterPage from './pages/RegisterPage';
+import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import SupplierDetailPage from './pages/SupplierDetailPage';
 import SuppliersPage from './pages/SuppliersPage';
@@ -30,7 +30,7 @@ export default function App() {
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/suppliers/:id" element={<SupplierDetailPage />} />
           <Route path="/vouchers" element={<VouchersPage />} />
-          <Route path="/reports" element={<ComingSoonPage title="Reports" />} />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>

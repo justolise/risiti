@@ -5,15 +5,15 @@ import {
   Receipt,
   ShieldCheck,
   Upload,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Skeleton } from '../components/ui/Skeleton';
-import { useToast } from '../components/ui/Toast';
-import { ATTACHMENT_KIND_LABELS, PIN_RE, formatBytes } from '../lib/doc-status';
-import { formatDate, formatKes } from '../lib/format';
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Skeleton } from "../components/ui/Skeleton";
+import { useToast } from "../components/ui/Toast";
+import { ATTACHMENT_KIND_LABELS, PIN_RE, formatBytes } from "../lib/doc-status";
+import { formatDate, formatKes } from "../lib/format";
 import {
   useAcceptPortalVoucher,
   usePortal,
@@ -21,21 +21,21 @@ import {
   useSubmitPortalEtims,
   useUpdatePortalProfile,
   useUploadPortalDocument,
-} from '../lib/hooks/usePortal';
+} from "../lib/hooks/usePortal";
 
 type PortalStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 const STEP_LABELS: ReadonlyArray<{ step: PortalStep; label: string }> = [
-  { step: 1, label: 'Welcome' },
-  { step: 2, label: 'Details' },
-  { step: 3, label: 'Documents' },
-  { step: 4, label: 'Vouchers' },
-  { step: 5, label: 'eTIMS' },
-  { step: 6, label: 'Done' },
+  { step: 1, label: "Welcome" },
+  { step: 2, label: "Details" },
+  { step: 3, label: "Documents" },
+  { step: 4, label: "Vouchers" },
+  { step: 5, label: "eTIMS" },
+  { step: 6, label: "Done" },
 ];
 
 export default function PortalPage() {
-  const { token = '' } = useParams<{ token: string }>();
+  const { token = "" } = useParams<{ token: string }>();
   const toast = useToast();
 
   const portalQuery = usePortal(token);
@@ -49,32 +49,36 @@ export default function PortalPage() {
   const [consentChecked, setConsentChecked] = useState(false);
 
   // Step 2: profile fields
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [kraPin, setKraPin] = useState('');
-  const [nationalIdInput, setNationalIdInput] = useState('');
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [kraPin, setKraPin] = useState("");
+  const [nationalIdInput, setNationalIdInput] = useState("");
   const [etimsReady, setEtimsReady] = useState(false);
 
   // Step 3: docs
-  const [uploadKind, setUploadKind] = useState<'PIN_CERT' | 'SUPPLIER_ID'>('SUPPLIER_ID');
+  const [uploadKind, setUploadKind] = useState<"PIN_CERT" | "SUPPLIER_ID">(
+    "SUPPLIER_ID",
+  );
 
   // Step 4: voucher acceptance OTP state per voucher id
   const [activeVoucherId, setActiveVoucherId] = useState<string | null>(null);
-  const [devOtpByVoucher, setDevOtpByVoucher] = useState<Record<string, string>>({});
-  const [otpCode, setOtpCode] = useState('');
-  const [acceptedByName, setAcceptedByName] = useState('');
+  const [devOtpByVoucher, setDevOtpByVoucher] = useState<
+    Record<string, string>
+  >({});
+  const [otpCode, setOtpCode] = useState("");
+  const [acceptedByName, setAcceptedByName] = useState("");
 
   // Step 5: eTIMS submission
-  const [selectedExpenseId, setSelectedExpenseId] = useState('');
-  const [invoiceNo, setInvoiceNo] = useState('');
+  const [selectedExpenseId, setSelectedExpenseId] = useState("");
+  const [invoiceNo, setInvoiceNo] = useState("");
 
   const data = portalQuery.data;
 
   useEffect(() => {
     if (!data) return;
     setName(data.supplier.name);
-    setEmail(data.supplier.email ?? '');
-    setKraPin(data.supplier.kraPin ?? '');
+    setEmail(data.supplier.email ?? "");
+    setKraPin(data.supplier.kraPin ?? "");
     setEtimsReady(data.supplier.etimsReady);
     setConsentChecked(Boolean(data.supplier.consentAt));
     setAcceptedByName((prev) => prev || data.supplier.name);
@@ -87,7 +91,7 @@ export default function PortalPage() {
   if (portalQuery.isLoading) {
     return (
       <div className="min-h-screen bg-bg px-4 py-8">
-        <div className="mx-auto max-w-[480px] space-y-4">
+        <div className="mx-auto max-w-120 space-y-4">
           <Skeleton className="h-10 w-40" />
           <Skeleton className="h-44 w-full" />
           <Skeleton className="h-32 w-full" />
@@ -99,16 +103,17 @@ export default function PortalPage() {
   if (portalQuery.isError || !data) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
-        <main className="w-full max-w-[480px] rounded-xl border border-border bg-surface p-6 text-center shadow-sm">
+        <main className="w-full max-w-120 rounded-xl border border-border bg-surface p-6 text-center shadow-sm">
           <ShieldCheck className="mx-auto size-10 text-muted" aria-hidden />
           <h1 className="mt-4 text-xl font-bold text-text">Link unavailable</h1>
           <p className="mt-2 text-base text-muted">
             {portalQuery.error instanceof Error
               ? portalQuery.error.message
-              : 'This link is not valid or has expired.'}
+              : "This link is not valid or has expired."}
           </p>
           <p className="mt-4 text-sm text-muted">
-            Ask the business that invited you to send a fresh supplier portal link.
+            Ask the business that invited you to send a fresh supplier portal
+            link.
           </p>
         </main>
       </div>
@@ -117,25 +122,29 @@ export default function PortalPage() {
 
   async function handleConsentContinue() {
     if (!consentChecked) {
-      toast.error('Confirm your consent to share your details before continuing.');
+      toast.error(
+        "Confirm your consent to share your details before continuing.",
+      );
       return;
     }
     try {
       await updateProfile.mutateAsync({ consent: true });
       setStep(2);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not save consent.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not save consent.",
+      );
     }
   }
 
   async function handleSaveDetails(e: React.FormEvent) {
     e.preventDefault();
     if (name.trim().length < 2) {
-      toast.error('Enter your business or full name.');
+      toast.error("Enter your business or full name.");
       return;
     }
     if (kraPin.trim() && !PIN_RE.test(kraPin.trim())) {
-      toast.error('KRA PIN should look like A012345678Z.');
+      toast.error("KRA PIN should look like A012345678Z.");
       return;
     }
 
@@ -144,27 +153,33 @@ export default function PortalPage() {
         name: name.trim(),
         email: email.trim() ? email.trim() : null,
         kraPin: kraPin.trim() ? kraPin.trim().toUpperCase() : null,
-        ...(nationalIdInput.trim() ? { nationalId: nationalIdInput.trim() } : {}),
+        ...(nationalIdInput.trim()
+          ? { nationalId: nationalIdInput.trim() }
+          : {}),
         etimsReady,
         consent: true,
       });
-      setNationalIdInput('');
-      toast.success('Details saved.');
+      setNationalIdInput("");
+      toast.success("Details saved.");
       setStep(3);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not save details.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not save details.",
+      );
     }
   }
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    e.target.value = '';
+    e.target.value = "";
     if (!file) return;
     try {
       await uploadDoc.mutateAsync({ file, kind: uploadKind });
       toast.success(`${ATTACHMENT_KIND_LABELS[uploadKind]} uploaded.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not upload document.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not upload document.",
+      );
     }
   }
 
@@ -172,23 +187,25 @@ export default function PortalPage() {
     try {
       const res = await requestOtp.mutateAsync(voucherId);
       setActiveVoucherId(voucherId);
-      setOtpCode('');
+      setOtpCode("");
       if (res.devOtp) {
         setDevOtpByVoucher((prev) => ({ ...prev, [voucherId]: res.devOtp! }));
       }
-      toast.success('6-digit code sent via SMS.');
+      toast.success("6-digit code sent via SMS.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not request code.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not request code.",
+      );
     }
   }
 
   async function handleAcceptVoucher(voucherId: string) {
     if (!/^[0-9]{6}$/.test(otpCode.trim())) {
-      toast.error('Enter the 6-digit verification code.');
+      toast.error("Enter the 6-digit verification code.");
       return;
     }
     if (acceptedByName.trim().length < 2) {
-      toast.error('Enter your full name to accept this voucher.');
+      toast.error("Enter your full name to accept this voucher.");
       return;
     }
 
@@ -199,21 +216,23 @@ export default function PortalPage() {
         acceptedByName: acceptedByName.trim(),
       });
       setActiveVoucherId(null);
-      setOtpCode('');
-      toast.success('Payment voucher accepted.');
+      setOtpCode("");
+      toast.success("Payment voucher accepted.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not accept voucher.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not accept voucher.",
+      );
     }
   }
 
   async function handleSubmitEtims(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedExpenseId) {
-      toast.error('Select an expense to link.');
+      toast.error("Select an expense to link.");
       return;
     }
     if (!invoiceNo.trim()) {
-      toast.error('Enter your eTIMS invoice number.');
+      toast.error("Enter your eTIMS invoice number.");
       return;
     }
     try {
@@ -221,34 +240,41 @@ export default function PortalPage() {
         expenseId: selectedExpenseId,
         invoiceNo: invoiceNo.trim(),
       });
-      setInvoiceNo('');
-      setSelectedExpenseId('');
-      toast.success('eTIMS invoice verified and linked.');
+      setInvoiceNo("");
+      setSelectedExpenseId("");
+      toast.success("eTIMS invoice verified and linked.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not verify eTIMS invoice.');
+      toast.error(
+        err instanceof Error ? err.message : "Could not verify eTIMS invoice.",
+      );
     }
   }
 
-  const pendingVouchers = data.vouchers.filter((v) => v.status === 'ISSUED');
-  const acceptedVouchers = data.vouchers.filter((v) => v.status === 'ACCEPTED');
+  const pendingVouchers = data.vouchers.filter((v) => v.status === "ISSUED");
+  const acceptedVouchers = data.vouchers.filter((v) => v.status === "ACCEPTED");
   const unlinkedExpenses = data.expenses.filter((e) => !e.etimsVerifiedAt);
 
   return (
     <div className="min-h-screen bg-bg text-base text-text">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-4 py-4">
+        <div className="mx-auto flex max-w-120 items-center justify-between gap-3 px-4 py-4">
           <div>
             <p className="text-xs font-semibold tracking-wider text-primary uppercase">
               Risiti Supplier Portal
             </p>
-            <p className="text-base font-bold text-text">{data.organization.name}</p>
+            <p className="text-base font-bold text-text">
+              {data.organization.name}
+            </p>
           </div>
           <span className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted">
             Step {step} of 6
           </span>
         </div>
 
-        <nav aria-label="Portal steps" className="mx-auto flex max-w-[480px] gap-1 overflow-x-auto px-4 pb-3">
+        <nav
+          aria-label="Portal steps"
+          className="mx-auto flex max-w-120 gap-1 overflow-x-auto px-4 pb-3"
+        >
           {STEP_LABELS.map((item) => {
             const active = step === item.step;
             return (
@@ -258,8 +284,8 @@ export default function PortalPage() {
                 onClick={() => setStep(item.step)}
                 className={`min-h-9 shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-primary text-white dark:text-bg'
-                    : 'bg-surface-2 text-muted hover:text-text'
+                    ? "bg-primary text-white dark:text-bg"
+                    : "bg-surface-2 text-muted hover:text-text"
                 }`}
               >
                 {item.step}. {item.label}
@@ -269,18 +295,21 @@ export default function PortalPage() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-[480px] space-y-5 px-4 py-6">
+      <main className="mx-auto max-w-120 space-y-5 px-4 py-6">
         {step === 1 && (
           <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
             <h1 className="text-2xl font-bold tracking-tight">
               Hello, {data.supplier.name}
             </h1>
             <p className="text-base text-muted">
-              <strong className="text-text">{data.organization.name}</strong> uses Risiti to keep
-              clear tax and payment records for work done together.
+              <strong className="text-text">{data.organization.name}</strong>{" "}
+              uses Risiti to keep clear tax and payment records for work done
+              together.
             </p>
             <div className="rounded-lg bg-surface-2/70 p-3.5 text-sm text-text">
-              <p className="font-medium">What you can do here (takes 2 minutes):</p>
+              <p className="font-medium">
+                What you can do here (takes 2 minutes):
+              </p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
                 <li>Confirm your name, KRA PIN, or National ID</li>
                 <li>Upload your ID card or KRA PIN certificate</li>
@@ -297,8 +326,9 @@ export default function PortalPage() {
                 className="mt-1 size-5 shrink-0 accent-primary"
               />
               <span>
-                I consent to sharing my identity details, uploaded documents, and voucher confirmations
-                with <strong>{data.organization.name}</strong>.
+                I consent to sharing my identity details, uploaded documents,
+                and voucher confirmations with{" "}
+                <strong>{data.organization.name}</strong>.
               </span>
             </label>
 
@@ -321,7 +351,9 @@ export default function PortalPage() {
           >
             <div>
               <h1 className="text-xl font-bold">Confirm your details</h1>
-              <p className="text-sm text-muted">Phone on file: {data.supplier.phone}</p>
+              <p className="text-sm text-muted">
+                Phone on file: {data.supplier.phone}
+              </p>
             </div>
 
             <Input
@@ -347,7 +379,7 @@ export default function PortalPage() {
               label={
                 data.supplier.hasNationalId
                   ? `National ID (on file: ${data.supplier.nationalIdMasked})`
-                  : 'National ID (optional)'
+                  : "National ID (optional)"
               }
               placeholder="Enter only to add or update"
               value={nationalIdInput}
@@ -391,20 +423,21 @@ export default function PortalPage() {
             <div>
               <h1 className="text-xl font-bold">Upload documents</h1>
               <p className="text-sm text-muted">
-                PDF, JPG, or PNG up to 5 MB. This helps verify your payment records.
+                PDF, JPG, or PNG up to 5 MB. This helps verify your payment
+                records.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              {(['SUPPLIER_ID', 'PIN_CERT'] as const).map((kind) => (
+              {(["SUPPLIER_ID", "PIN_CERT"] as const).map((kind) => (
                 <button
                   key={kind}
                   type="button"
                   onClick={() => setUploadKind(kind)}
                   className={`min-h-12 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors ${
                     uploadKind === kind
-                      ? 'border-primary bg-primary-soft text-primary'
-                      : 'border-border bg-surface text-text'
+                      ? "border-primary bg-primary-soft text-primary"
+                      : "border-border bg-surface text-text"
                   }`}
                 >
                   {ATTACHMENT_KIND_LABELS[kind]}
@@ -416,7 +449,7 @@ export default function PortalPage() {
               <Upload className="size-5" aria-hidden />
               <span>
                 {uploadDoc.isPending
-                  ? 'Uploading...'
+                  ? "Uploading..."
                   : `Upload ${ATTACHMENT_KIND_LABELS[uploadKind]}`}
               </span>
               <input
@@ -436,12 +469,18 @@ export default function PortalPage() {
                     className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-2/40 px-3 py-2.5 text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-text">{att.fileName}</p>
+                      <p className="truncate font-medium text-text">
+                        {att.fileName}
+                      </p>
                       <p className="text-xs text-muted">
-                        {ATTACHMENT_KIND_LABELS[att.kind]} · {formatBytes(att.sizeBytes)}
+                        {ATTACHMENT_KIND_LABELS[att.kind]} ·{" "}
+                        {formatBytes(att.sizeBytes)}
                       </p>
                     </div>
-                    <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />
+                    <CheckCircle2
+                      className="size-5 shrink-0 text-success"
+                      aria-hidden
+                    />
                   </li>
                 ))}
               </ul>
@@ -457,7 +496,12 @@ export default function PortalPage() {
               >
                 Back
               </Button>
-              <Button type="button" size="lg" className="flex-1" onClick={() => setStep(4)}>
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1"
+                onClick={() => setStep(4)}
+              >
                 Continue
               </Button>
             </div>
@@ -469,7 +513,8 @@ export default function PortalPage() {
             <div>
               <h1 className="text-xl font-bold">Payment vouchers</h1>
               <p className="text-sm text-muted">
-                Review and sign payment vouchers issued to you using an SMS verification code.
+                Review and sign payment vouchers issued to you using an SMS
+                verification code.
               </p>
             </div>
 
@@ -490,19 +535,24 @@ export default function PortalPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-sm font-bold text-text">{voucher.number}</p>
+                          <p className="font-mono text-sm font-bold text-text">
+                            {voucher.number}
+                          </p>
                           <p className="text-sm text-muted">
-                            {voucher.expenseDescription} · {formatDate(voucher.expenseDate)}
+                            {voucher.expenseDescription} ·{" "}
+                            {formatDate(voucher.expenseDate)}
                           </p>
                         </div>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            voucher.status === 'ACCEPTED'
-                              ? 'bg-success-bg text-success'
-                              : 'bg-warning-bg text-warning'
+                            voucher.status === "ACCEPTED"
+                              ? "bg-success-bg text-success"
+                              : "bg-warning-bg text-warning"
                           }`}
                         >
-                          {voucher.status === 'ACCEPTED' ? 'Accepted' : 'Awaiting acceptance'}
+                          {voucher.status === "ACCEPTED"
+                            ? "Accepted"
+                            : "Awaiting acceptance"}
                         </span>
                       </div>
 
@@ -527,11 +577,16 @@ export default function PortalPage() {
                         </div>
                       </dl>
 
-                      {voucher.status === 'ACCEPTED' ? (
+                      {voucher.status === "ACCEPTED" ? (
                         <p className="flex items-center gap-2 text-sm text-success">
-                          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-                          Accepted by {voucher.acceptedByName} on{' '}
-                          {voucher.acceptedAt ? formatDate(voucher.acceptedAt) : '—'}
+                          <CheckCircle2
+                            className="size-4 shrink-0"
+                            aria-hidden
+                          />
+                          Accepted by {voucher.acceptedByName} on{" "}
+                          {voucher.acceptedAt
+                            ? formatDate(voucher.acceptedAt)
+                            : "—"}
                         </p>
                       ) : !isOpen ? (
                         <Button
@@ -541,13 +596,15 @@ export default function PortalPage() {
                           loading={requestOtp.isPending}
                           onClick={() => void handleRequestOtp(voucher.id)}
                         >
-                          <KeyRound className="size-4" aria-hidden /> Request SMS code to accept
+                          <KeyRound className="size-4" aria-hidden /> Request
+                          SMS code to accept
                         </Button>
                       ) : (
                         <div className="space-y-3 border-t border-border pt-3">
                           {demoOtp && (
                             <div className="rounded-md bg-warning-bg p-3 text-sm text-warning inset-ring inset-ring-warning/20">
-                              Demo SMS code (dev mode): <strong className="font-mono">{demoOtp}</strong>
+                              Demo SMS code (dev mode):{" "}
+                              <strong className="font-mono">{demoOtp}</strong>
                             </div>
                           )}
                           <Input
@@ -579,7 +636,9 @@ export default function PortalPage() {
                               size="lg"
                               className="flex-1"
                               loading={acceptVoucher.isPending}
-                              onClick={() => void handleAcceptVoucher(voucher.id)}
+                              onClick={() =>
+                                void handleAcceptVoucher(voucher.id)
+                              }
                             >
                               Accept voucher
                             </Button>
@@ -602,7 +661,12 @@ export default function PortalPage() {
               >
                 Back
               </Button>
-              <Button type="button" size="lg" className="flex-1" onClick={() => setStep(5)}>
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1"
+                onClick={() => setStep(5)}
+              >
                 Continue
               </Button>
             </div>
@@ -614,19 +678,23 @@ export default function PortalPage() {
             <div>
               <h1 className="text-xl font-bold">eTIMS invoice (optional)</h1>
               <p className="text-sm text-muted">
-                If you issued a KRA eTIMS tax invoice for any transaction below, verify it here.
+                If you issued a KRA eTIMS tax invoice for any transaction below,
+                verify it here.
               </p>
             </div>
 
             {unlinkedExpenses.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-                All expenses with {data.organization.name} already have verified eTIMS invoices (or
-                none are pending).
+                All expenses with {data.organization.name} already have verified
+                eTIMS invoices (or none are pending).
               </div>
             ) : (
               <form onSubmit={handleSubmitEtims} className="space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="portal-expense" className="block text-sm font-medium text-text">
+                  <label
+                    htmlFor="portal-expense"
+                    className="block text-sm font-medium text-text"
+                  >
                     Select expense
                   </label>
                   <select
@@ -638,7 +706,8 @@ export default function PortalPage() {
                     <option value="">Choose an expense...</option>
                     {unlinkedExpenses.map((exp) => (
                       <option key={exp.id} value={exp.id}>
-                        {formatDate(exp.date)} — {exp.description} ({formatKes(exp.amount)})
+                        {formatDate(exp.date)} — {exp.description} (
+                        {formatKes(exp.amount)})
                       </option>
                     ))}
                   </select>
@@ -658,7 +727,7 @@ export default function PortalPage() {
                   >
                     {submitEtims.error instanceof Error
                       ? submitEtims.error.message
-                      : 'Verification failed.'}
+                      : "Verification failed."}
                   </p>
                 )}
 
@@ -668,7 +737,8 @@ export default function PortalPage() {
                   className="w-full"
                   loading={submitEtims.isPending}
                 >
-                  <Receipt className="size-4" aria-hidden /> Verify & link invoice
+                  <Receipt className="size-4" aria-hidden /> Verify & link
+                  invoice
                 </Button>
               </form>
             )}
@@ -683,7 +753,12 @@ export default function PortalPage() {
               >
                 Back
               </Button>
-              <Button type="button" size="lg" className="flex-1" onClick={() => setStep(6)}>
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1"
+                onClick={() => setStep(6)}
+              >
                 Finish
               </Button>
             </div>
@@ -692,17 +767,22 @@ export default function PortalPage() {
 
         {step === 6 && (
           <section className="space-y-4 rounded-xl border border-border bg-surface p-6 text-center shadow-sm">
-            <CheckCircle2 className="mx-auto size-12 text-success" aria-hidden />
+            <CheckCircle2
+              className="mx-auto size-12 text-success"
+              aria-hidden
+            />
             <h1 className="text-2xl font-bold">All set, thank you!</h1>
             <p className="text-base text-muted">
-              Your updates have been saved and shared with{' '}
+              Your updates have been saved and shared with{" "}
               <strong className="text-text">{data.organization.name}</strong>.
             </p>
 
             <dl className="grid grid-cols-3 gap-2 rounded-lg bg-surface-2/60 p-4 text-center text-sm">
               <div>
                 <dt className="text-xs text-muted">Documents</dt>
-                <dd className="mt-1 font-bold text-text">{data.attachments.length}</dd>
+                <dd className="mt-1 font-bold text-text">
+                  {data.attachments.length}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">Accepted vouchers</dt>
@@ -713,7 +793,10 @@ export default function PortalPage() {
               <div>
                 <dt className="text-xs text-muted">eTIMS linked</dt>
                 <dd className="mt-1 font-bold text-text">
-                  {data.expenses.filter((e) => Boolean(e.etimsVerifiedAt)).length}
+                  {
+                    data.expenses.filter((e) => Boolean(e.etimsVerifiedAt))
+                      .length
+                  }
                 </dd>
               </div>
             </dl>
@@ -729,7 +812,12 @@ export default function PortalPage() {
                 <FileText className="size-4" aria-hidden /> Review details
               </Button>
               {pendingVouchers.length > 0 && (
-                <Button type="button" size="lg" className="flex-1" onClick={() => setStep(4)}>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="flex-1"
+                  onClick={() => setStep(4)}
+                >
                   Pending vouchers ({pendingVouchers.length})
                 </Button>
               )}

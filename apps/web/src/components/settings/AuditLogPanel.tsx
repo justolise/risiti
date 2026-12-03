@@ -14,7 +14,29 @@ const ENTITY_OPTIONS = [
   { value: 'SupplierInvite', label: 'Supplier invite' },
   { value: 'Voucher', label: 'Voucher' },
   { value: 'Attachment', label: 'Attachment' },
+  { value: 'Report', label: 'Report' },
 ];
+
+const ACTION_LABELS: Record<string, string> = {
+  REPORT_EXPORTED: 'Exposure report exported',
+  REMINDER_SENT: 'Reminder sent',
+  SUPPLIER_UNRESPONSIVE: 'Supplier marked unresponsive',
+  'supplier_invite.created': 'Portal invite created',
+  'supplier_invite.opened': 'Portal link opened',
+  'supplier_invite.revoked': 'Portal invite revoked',
+  'supplier_portal.profile_updated': 'Supplier confirmed details',
+  'supplier_portal.document_uploaded': 'Supplier uploaded document',
+  'voucher_otp.requested': 'Voucher OTP requested',
+  'voucher_otp.failed': 'Voucher OTP attempt failed',
+  'voucher.accepted': 'Voucher accepted',
+  'etims.verified': 'eTIMS invoice verified',
+  'etims.verification_failed': 'eTIMS check failed',
+  'etims.unlinked': 'eTIMS invoice unlinked',
+};
+
+function formatActionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action;
+}
 
 const ACTOR_BADGE: Record<AuditActorType, string> = {
   USER: 'bg-primary-soft text-primary',
@@ -106,8 +128,8 @@ export function AuditLogPanel() {
                         {row.actorType}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-text">
-                      {row.action}
+                    <td className="px-4 py-3 text-xs font-medium text-text">
+                      {formatActionLabel(row.action)}
                     </td>
                     <td className="px-4 py-3 text-muted">
                       {row.entity} <span className="font-mono text-xs">#{row.entityId.slice(0, 8)}</span>
