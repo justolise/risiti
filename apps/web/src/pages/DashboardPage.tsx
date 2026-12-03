@@ -1,39 +1,46 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, Plus, Receipt } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Minus,
+  Plus,
+  Receipt,
+} from "lucide-react";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ExposureTrendCard,
   SpendByStatusCard,
-} from '../components/dashboard/DashboardCharts';
-import { DisclaimerBanner } from '../components/ui/Banner';
-import { Button } from '../components/ui/Button';
-import { EmptyState } from '../components/ui/EmptyState';
-import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { Input } from '../components/ui/Input';
-import { Skeleton, TableSkeleton } from '../components/ui/Skeleton';
-import { useAuth } from '../lib/auth';
-import { formatDate, formatKes } from '../lib/format';
+} from "../components/dashboard/DashboardCharts";
+import { DisclaimerBanner } from "../components/ui/Banner";
+import { Button } from "../components/ui/Button";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { Input } from "../components/ui/Input";
+import { Skeleton, TableSkeleton } from "../components/ui/Skeleton";
+import { useAuth } from "../lib/auth";
+import { formatDate, formatKes } from "../lib/format";
 import {
   useActionQueue,
   useDashboardSummary,
   useDashboardTrend,
   useTopRiskSuppliers,
-} from '../lib/hooks/useDashboard';
+} from "../lib/hooks/useDashboard";
 import {
   getLast3MonthsRange,
   getLastMonthRange,
   getThisMonthRange,
-} from '../lib/nairobi-dates';
+} from "../lib/nairobi-dates";
 
-type PresetId = 'this-month' | 'last-month' | 'last-3-months' | 'custom';
+type PresetId = "this-month" | "last-month" | "last-3-months" | "custom";
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const defaultRange = getThisMonthRange();
-  const from = searchParams.get('from') ?? defaultRange.from;
-  const to = searchParams.get('to') ?? defaultRange.to;
+  const from = searchParams.get("from") ?? defaultRange.from;
+  const to = searchParams.get("to") ?? defaultRange.to;
 
   const thisMonth = getThisMonthRange();
   const lastMonth = getLastMonthRange();
@@ -41,14 +48,14 @@ export default function DashboardPage() {
 
   const inferredPreset: PresetId =
     from === thisMonth.from && to === thisMonth.to
-      ? 'this-month'
+      ? "this-month"
       : from === lastMonth.from && to === lastMonth.to
-        ? 'last-month'
+        ? "last-month"
         : from === last3Months.from && to === last3Months.to
-          ? 'last-3-months'
-          : 'custom';
+          ? "last-3-months"
+          : "custom";
 
-  const [showCustom, setShowCustom] = useState(inferredPreset === 'custom');
+  const [showCustom, setShowCustom] = useState(inferredPreset === "custom");
 
   const summaryQuery = useDashboardSummary(from, to);
   const trendQuery = useDashboardTrend(6);
@@ -68,18 +75,26 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Hello, {user?.fullName.split(' ')[0]}
+            Hello, {user?.fullName.split(" ")[0]}
           </h1>
           <p className="text-sm text-muted">
             Track estimated tax exposure and resolve missing expense documents.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date range presets">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Date range presets"
+        >
           <Button
             type="button"
             size="sm"
-            variant={inferredPreset === 'this-month' && !showCustom ? 'primary' : 'secondary'}
+            variant={
+              inferredPreset === "this-month" && !showCustom
+                ? "primary"
+                : "secondary"
+            }
             onClick={() => setRange(thisMonth.from, thisMonth.to, false)}
           >
             This month
@@ -87,7 +102,11 @@ export default function DashboardPage() {
           <Button
             type="button"
             size="sm"
-            variant={inferredPreset === 'last-month' && !showCustom ? 'primary' : 'secondary'}
+            variant={
+              inferredPreset === "last-month" && !showCustom
+                ? "primary"
+                : "secondary"
+            }
             onClick={() => setRange(lastMonth.from, lastMonth.to, false)}
           >
             Last month
@@ -95,7 +114,11 @@ export default function DashboardPage() {
           <Button
             type="button"
             size="sm"
-            variant={inferredPreset === 'last-3-months' && !showCustom ? 'primary' : 'secondary'}
+            variant={
+              inferredPreset === "last-3-months" && !showCustom
+                ? "primary"
+                : "secondary"
+            }
             onClick={() => setRange(last3Months.from, last3Months.to, false)}
           >
             Last 3 months
@@ -103,7 +126,11 @@ export default function DashboardPage() {
           <Button
             type="button"
             size="sm"
-            variant={showCustom || inferredPreset === 'custom' ? 'primary' : 'secondary'}
+            variant={
+              showCustom || inferredPreset === "custom"
+                ? "primary"
+                : "secondary"
+            }
             onClick={() => setShowCustom((prev) => !prev)}
           >
             Custom
@@ -139,7 +166,7 @@ export default function DashboardPage() {
           message={
             summaryQuery.error instanceof Error
               ? summaryQuery.error.message
-              : 'Could not load dashboard summary.'
+              : "Could not load dashboard summary."
           }
           onRetry={() => void summaryQuery.refetch()}
         />
@@ -167,7 +194,9 @@ export default function DashboardPage() {
                 label="Compliant by value"
                 value={`${summary.compliantPct}%`}
                 deltaText={formatPointDelta(summary.deltas.compliantPctPoints)}
-                deltaDirection={directionFromPct(summary.deltas.compliantPctPoints)}
+                deltaDirection={directionFromPct(
+                  summary.deltas.compliantPctPoints,
+                )}
                 positiveWhenUp
               />
               <KpiCard
@@ -175,7 +204,9 @@ export default function DashboardPage() {
                 value={formatKes(summary.exposureAtRisk)}
                 valueTone="danger"
                 deltaText={formatPctDelta(summary.deltas.exposureAtRiskPct)}
-                deltaDirection={directionFromPct(summary.deltas.exposureAtRiskPct)}
+                deltaDirection={directionFromPct(
+                  summary.deltas.exposureAtRiskPct,
+                )}
                 positiveWhenDown
               />
               <KpiCard
@@ -183,7 +214,9 @@ export default function DashboardPage() {
                 value={formatKes(summary.exposureDefensible)}
                 valueTone="warning"
                 deltaText={formatPctDelta(summary.deltas.exposureDefensiblePct)}
-                deltaDirection={directionFromPct(summary.deltas.exposureDefensiblePct)}
+                deltaDirection={directionFromPct(
+                  summary.deltas.exposureDefensiblePct,
+                )}
                 positiveWhenDown
               />
             </>
@@ -225,9 +258,12 @@ export default function DashboardPage() {
             <section className="rounded-lg border border-border bg-surface p-5 shadow-sm lg:col-span-2">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold text-text">Action queue</h2>
+                  <h2 className="text-lg font-semibold text-text">
+                    Action queue
+                  </h2>
                   <p className="text-xs text-muted">
-                    Oldest at-risk expenses and the next step needed for audit support
+                    Oldest at-risk expenses and the next step needed for audit
+                    support
                   </p>
                 </div>
                 <Link
@@ -276,7 +312,7 @@ export default function DashboardPage() {
                             <td className="px-3 py-2.5 font-medium text-text">
                               {item.supplierName}
                             </td>
-                            <td className="max-w-[200px] truncate px-3 py-2.5 text-muted">
+                            <td className="max-w-50 truncate px-3 py-2.5 text-muted">
                               {item.description}
                             </td>
                             <td className="money px-3 py-2.5 text-right font-medium text-text">
@@ -290,7 +326,8 @@ export default function DashboardPage() {
                                 to={`/expenses/${item.id}`}
                                 className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-surface-2 px-2.5 text-xs font-medium text-text hover:bg-primary-soft hover:text-primary"
                               >
-                                {item.nextAction} <ArrowRight className="size-3" aria-hidden />
+                                {item.nextAction}{" "}
+                                <ArrowRight className="size-3" aria-hidden />
                               </Link>
                             </td>
                           </tr>
@@ -307,19 +344,26 @@ export default function DashboardPage() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-medium text-text">{item.supplierName}</p>
+                            <p className="font-medium text-text">
+                              {item.supplierName}
+                            </p>
                             <p className="text-xs text-muted">
                               {formatDate(item.date)} · {item.ageDays}d old
                             </p>
                           </div>
-                          <p className="money font-bold text-text">{formatKes(item.amount)}</p>
+                          <p className="money font-bold text-text">
+                            {formatKes(item.amount)}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs text-muted">{item.description}</p>
+                        <p className="mt-1 text-xs text-muted">
+                          {item.description}
+                        </p>
                         <Link
                           to={`/expenses/${item.id}`}
                           className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1 rounded-md border border-border bg-surface text-xs font-medium text-primary"
                         >
-                          {item.nextAction} <ArrowRight className="size-3.5" aria-hidden />
+                          {item.nextAction}{" "}
+                          <ArrowRight className="size-3.5" aria-hidden />
                         </Link>
                       </li>
                     ))}
@@ -329,7 +373,9 @@ export default function DashboardPage() {
             </section>
 
             <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-text">Top-risk suppliers</h2>
+              <h2 className="text-lg font-semibold text-text">
+                Top-risk suppliers
+              </h2>
               <p className="text-xs text-muted">
                 Highest at-risk spend in selected period
               </p>
@@ -354,7 +400,9 @@ export default function DashboardPage() {
               ) : (
                 <ul className="mt-4 space-y-4">
                   {topRiskQuery.data!.map((sup) => {
-                    const compliantPct = Math.round(Number(sup.compliantShare) * 100);
+                    const compliantPct = Math.round(
+                      Number(sup.compliantShare) * 100,
+                    );
                     return (
                       <li key={sup.supplierId} className="space-y-1.5">
                         <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -376,7 +424,9 @@ export default function DashboardPage() {
                         </div>
                         <p className="flex justify-between text-xs text-muted">
                           <span>{compliantPct}% eTIMS compliant</span>
-                          <span className="money">of {formatKes(sup.totalSpend)}</span>
+                          <span className="money">
+                            of {formatKes(sup.totalSpend)}
+                          </span>
                         </p>
                       </li>
                     );
@@ -393,34 +443,34 @@ export default function DashboardPage() {
   );
 }
 
-type Direction = 'up' | 'down' | 'flat';
+type Direction = "up" | "down" | "flat";
 
 function directionFromPct(val: string | null): Direction {
-  if (val === null) return 'flat';
+  if (val === null) return "flat";
   const n = Number(val);
-  if (n > 0) return 'up';
-  if (n < 0) return 'down';
-  return 'flat';
+  if (n > 0) return "up";
+  if (n < 0) return "down";
+  return "flat";
 }
 
 function formatPctDelta(val: string | null): string {
-  if (val === null) return 'No prior period data';
+  if (val === null) return "No prior period data";
   const n = Number(val);
-  const sign = n > 0 ? '+' : '';
+  const sign = n > 0 ? "+" : "";
   return `${sign}${val}% vs prev. period`;
 }
 
 function formatPointDelta(val: string | null): string {
-  if (val === null) return 'No prior period data';
+  if (val === null) return "No prior period data";
   const n = Number(val);
-  const sign = n > 0 ? '+' : '';
+  const sign = n > 0 ? "+" : "";
   return `${sign}${val} pts vs prev. period`;
 }
 
 function KpiCard({
   label,
   value,
-  valueTone = 'default',
+  valueTone = "default",
   deltaText,
   deltaDirection,
   positiveWhenUp = false,
@@ -428,34 +478,44 @@ function KpiCard({
 }: {
   label: string;
   value: string;
-  valueTone?: 'default' | 'danger' | 'warning';
+  valueTone?: "default" | "danger" | "warning";
   deltaText: string;
   deltaDirection: Direction;
   positiveWhenUp?: boolean;
   positiveWhenDown?: boolean;
 }) {
   const valueClass =
-    valueTone === 'danger'
-      ? 'text-danger'
-      : valueTone === 'warning'
-        ? 'text-warning'
-        : 'text-text';
+    valueTone === "danger"
+      ? "text-danger"
+      : valueTone === "warning"
+        ? "text-warning"
+        : "text-text";
 
-  let deltaClass = 'text-muted';
-  if (deltaDirection === 'up') {
-    deltaClass = positiveWhenUp ? 'text-success' : positiveWhenDown ? 'text-danger' : 'text-muted';
-  } else if (deltaDirection === 'down') {
-    deltaClass = positiveWhenDown ? 'text-success' : positiveWhenUp ? 'text-danger' : 'text-muted';
+  let deltaClass = "text-muted";
+  if (deltaDirection === "up") {
+    deltaClass = positiveWhenUp
+      ? "text-success"
+      : positiveWhenDown
+        ? "text-danger"
+        : "text-muted";
+  } else if (deltaDirection === "down") {
+    deltaClass = positiveWhenDown
+      ? "text-success"
+      : positiveWhenUp
+        ? "text-danger"
+        : "text-muted";
   }
 
   return (
     <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
       <p className="text-xs font-medium text-muted">{label}</p>
-      <p className={`money mt-1.5 text-xl font-bold sm:text-2xl ${valueClass}`}>{value}</p>
+      <p className={`money mt-1.5 text-xl font-bold sm:text-2xl ${valueClass}`}>
+        {value}
+      </p>
       <p className={`mt-2 flex items-center gap-1 text-xs ${deltaClass}`}>
-        {deltaDirection === 'up' ? (
+        {deltaDirection === "up" ? (
           <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
-        ) : deltaDirection === 'down' ? (
+        ) : deltaDirection === "down" ? (
           <ArrowDownRight className="size-3.5 shrink-0" aria-hidden />
         ) : (
           <Minus className="size-3.5 shrink-0" aria-hidden />
