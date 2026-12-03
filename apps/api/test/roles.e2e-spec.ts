@@ -207,10 +207,3 @@ describe("Role checks (e2e)", () => {
       .expect(200);
   });
 });
-function beforeAll(arg0: () => Promise<void>) {
-  throw new Error("Function not implemented.");
-}
-
-function afterAll(arg0: () => Promise<void>) {
-  throw new Error("Function not implemented.");
-}

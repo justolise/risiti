@@ -107,6 +107,7 @@ describe('Supplier Portal (e2e)', () => {
   it('returns identical 404 body for invalid, expired, and revoked tokens', async () => {
     const invalidRes = await request(app.getHttpServer())
       .get(`${api}/portal/completely-nonexistent-token-123`)
+      .set('x-request-id', 'portal-404-check')
       .expect(404);
 
     // Create an expired invite directly in DB
@@ -122,6 +123,7 @@ describe('Supplier Portal (e2e)', () => {
     });
     const expiredRes = await request(app.getHttpServer())
       .get(`${api}/portal/${expiredRaw}`)
+      .set('x-request-id', 'portal-404-check')
       .expect(404);
 
     // Revoke the valid invite and verify same 404 body
@@ -132,6 +134,7 @@ describe('Supplier Portal (e2e)', () => {
 
     const revokedRes = await request(app.getHttpServer())
       .get(`${api}/portal/${validToken}`)
+      .set('x-request-id', 'portal-404-check')
       .expect(404);
 
     expect(expiredRes.body).toEqual(invalidRes.body);
