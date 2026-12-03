@@ -1,0 +1,128 @@
+const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
+const TOKEN_KEY = 'risiti.token';
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+  if (init.body && !isFormData && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const token = tokenStore.get();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
+  }
+
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const msg = Array.isArray(data?.message) ? data.message.join('. ') : data?.message;
+    throw new ApiError(res.status, msg ?? 'Something went wrong. Try again.', data);
+  }
+  return data as T;
+}
+
+export function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE}${path}`);
+
+    const token = tokenStore.get();
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      let data: unknown = null;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        data = null;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data as T);
+      } else {
+        const msg =
+          typeof data === 'object' && data !== null && 'message' in data
+            ? Array.isArray((data as { message?: unknown }).message)
+              ? ((data as { message: string[] }).message).join('. ')
+              : String((data as { message: string }).message)
+            : 'Upload failed. Try again.';
+        reject(new ApiError(xhr.status, msg, data));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiError(0, 'Cannot reach the server. Check your connection and try again.'));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+export async function openAttachment(attachmentId: string, fileName: string): Promise<void> {
+  const headers = new Headers();
+  const token = tokenStore.get();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const res = await fetch(`${BASE}/attachments/${attachmentId}/url`, { headers });
+  if (!res.ok) {
+    let msg = 'Could not open attachment.';
+    try {
+      const errData = (await res.json()) as { message?: string };
+      if (errData?.message) msg = errData.message;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new ApiError(res.status, msg);
+  }
+
+  const contentType = res.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    const json = (await res.json()) as { url: string };
+    window.open(json.url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const popup = window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  if (!popup) {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    link.click();
+  }
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
