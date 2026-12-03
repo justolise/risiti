@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
+import { EtimsVerificationCard } from '../components/expenses/EtimsVerificationCard';
 import { ExpensePaymentTab } from '../components/expenses/ExpensePaymentTab';
 import { ExpenseVoucherTab } from '../components/expenses/ExpenseVoucherTab';
 import { Button } from '../components/ui/Button';
@@ -382,6 +383,13 @@ export default function ExpenseFormPage() {
                     </Button>
                   </div>
                 </form>
+              )}
+
+              {isEdit && activeTab === 'overview' && expenseQuery.data && (
+                <EtimsVerificationCard
+                  expense={expenseQuery.data}
+                  isOwner={user?.role === 'OWNER'}
+                />
               )}
 
               {!isEdit && (

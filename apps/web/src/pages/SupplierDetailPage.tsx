@@ -2,6 +2,7 @@ import { ArrowLeft, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SupplierForm } from '../components/suppliers/SupplierFormModal';
+import { SupplierPortalCard } from '../components/suppliers/SupplierPortalCard';
 import { Button } from '../components/ui/Button';
 import { Drawer } from '../components/ui/Drawer';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
@@ -126,6 +127,8 @@ export default function SupplierDetailPage() {
               </p>
             </div>
           </section>
+
+          <SupplierPortalCard supplier={supplier} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">

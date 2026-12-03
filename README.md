@@ -18,6 +18,11 @@ pnpm monorepo: NestJS 11 + Prisma 6 + PostgreSQL (`apps/api/`), React 19 + Vite 
   - Manual payments (`MPESA_MANUAL`, `BANK`, `CASH`) with remaining-balance cap, unique M-Pesa receipt enforcement, and OWNER voiding.
   - Configurable organisation WHT rates & corporate tax settings (`OWNER`-only edits, default illustrative rates seeded on signup and seed).
   - Payment vouchers with transactional per-year sequential numbering (`PV-YYYY-00001`), server-side `pdfmake` A4 PDF generation, voiding with reason, and `/vouchers` + `/settings` UI.
+- **Day 4 — Supplier Portal, OTP Acceptance, eTIMS & Audit Log**:
+  - Supplier portal invites (`POST /suppliers/:id/invite`, revoke, metadata) using 256-bit SHA-256 hashed tokens shown once on creation and optional SMS delivery via `ConsoleSmsProvider`.
+  - Mobile-first public supplier portal (`/portal/:token`, throttled 30 req/min/IP) where suppliers give consent, update details/identity docs (`PIN_CERT`, `SUPPLIER_ID`), accept vouchers via 6-digit SMS OTP (`3 req/10 min`, 5 attempts max) with PDF re-generation, and submit eTIMS invoices.
+  - Deterministic `MockKraAdapter` (`NOT_FOUND` on invoice ending `0`, `AMOUNT_MISMATCH` on `9`, `PIN_MISMATCH` on invalid PIN, otherwise `VERIFIED`) + OWNER-only eTIMS unlinking.
+  - `AuditLog` tracking staff and supplier portal actions (`GET /audit-logs`, OWNER-only Settings tab).
 
 ## Run locally
 
@@ -43,5 +48,6 @@ Demo login after seeding: `owner@demo.risiti.local` / `Demo#12345`
 - `STORAGE_LOCAL_DIR`: Directory for local file storage (required when `STORAGE_DRIVER=local`).
 - `STORAGE_SIGNED_URL_EXPIRES_SECONDS`: Signed URL lifetime in seconds.
 - `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`: Required when `STORAGE_DRIVER=s3`.
+- `PORTAL_BASE_URL`, `KRA_ADAPTER`, `SMS_DRIVER`: Supplier portal base origin (`http://localhost:5173` locally), KRA verification adapter (`mock` | `live`), and SMS driver (`console`).
 - `SEED_ORG_ID`, `SEED_ORG_NAME`, `SEED_ORG_KRA_PIN`, `SEED_OWNER_EMAIL`, `SEED_OWNER_NAME`, `SEED_STAFF_EMAIL`, `SEED_STAFF_NAME`, `SEED_DEFAULT_PASSWORD`: Used by `prisma/seed.ts`.
 - `VITE_API_URL`, `VITE_PORT` (`apps/web/.env`): Frontend API base URL and dev server port.

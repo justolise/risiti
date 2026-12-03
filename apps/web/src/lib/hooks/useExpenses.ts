@@ -3,6 +3,7 @@ import { api, apiUpload } from '../api';
 import type {
   AttachmentItem,
   DocStatus,
+  EtimsLinkResult,
   ExpenseAttachmentKind,
   ExpenseCategory,
   ExpenseDetail,
@@ -136,6 +137,35 @@ export function useDeleteAttachment() {
   return useMutation({
     mutationFn: (attachmentId: string) =>
       api<{ deleted: true }>(`/attachments/${attachmentId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: expenseKeys.all });
+      void qc.invalidateQueries({ queryKey: supplierKeys.all });
+    },
+  });
+}
+
+export function useVerifyEtims(expenseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invoiceNo: string) =>
+      api<EtimsLinkResult>(`/expenses/${expenseId}/etims`, {
+        method: 'POST',
+        body: JSON.stringify({ invoiceNo }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: expenseKeys.all });
+      void qc.invalidateQueries({ queryKey: supplierKeys.all });
+    },
+  });
+}
+
+export function useUnlinkEtims(expenseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<ExpenseDetail>(`/expenses/${expenseId}/etims`, {
+        method: 'DELETE',
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: expenseKeys.all });
       void qc.invalidateQueries({ queryKey: supplierKeys.all });

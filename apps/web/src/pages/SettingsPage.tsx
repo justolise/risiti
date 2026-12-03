@@ -3,6 +3,7 @@ import { AlertTriangle, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AuditLogPanel } from '../components/settings/AuditLogPanel';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Input } from '../components/ui/Input';
@@ -27,7 +28,7 @@ import {
   useWhtRates,
 } from '../lib/hooks/useTaxSettings';
 
-type SettingsTab = 'org' | 'wht';
+type SettingsTab = 'org' | 'wht' | 'audit';
 
 const orgSchema = z.object({
   name: z.string().trim().min(2, 'Enter the business name.').max(120),
@@ -108,12 +109,29 @@ export default function SettingsPage() {
         >
           Tax and WHT rates
         </button>
+        {isOwner && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'audit'}
+            onClick={() => setTab('audit')}
+            className={`cursor-pointer border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              tab === 'audit'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-text'
+            }`}
+          >
+            Activity log
+          </button>
+        )}
       </div>
 
       {tab === 'org' ? (
         <OrgSettingsPanel isOwner={isOwner} />
-      ) : (
+      ) : tab === 'wht' ? (
         <WhtRatesPanel isOwner={isOwner} />
+      ) : (
+        <AuditLogPanel />
       )}
     </div>
   );

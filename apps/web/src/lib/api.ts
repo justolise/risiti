@@ -20,14 +20,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function requestJson<T>(path: string, init: RequestInit = {}, withAuth = true): Promise<T> {
   const headers = new Headers(init.headers);
   const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
   if (init.body && !isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const token = tokenStore.get();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (withAuth) {
+    const token = tokenStore.get();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+  }
 
   let res: Response;
   try {
@@ -45,18 +47,29 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export function apiUpload<T>(
+export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return requestJson<T>(path, init, true);
+}
+
+export function publicApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return requestJson<T>(path, init, false);
+}
+
+function uploadRequest<T>(
   path: string,
   formData: FormData,
+  withAuth: boolean,
   onProgress?: (percent: number) => void,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${BASE}${path}`);
 
-    const token = tokenStore.get();
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    if (withAuth) {
+      const token = tokenStore.get();
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
     }
 
     xhr.upload.onprogress = (event) => {
@@ -92,6 +105,22 @@ export function apiUpload<T>(
 
     xhr.send(formData);
   });
+}
+
+export function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  return uploadRequest<T>(path, formData, true, onProgress);
+}
+
+export function publicApiUpload<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  return uploadRequest<T>(path, formData, false, onProgress);
 }
 
 async function openProtectedBinaryOrSignedUrl(path: string, fallbackFileName: string): Promise<void> {
