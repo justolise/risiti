@@ -1,4 +1,5 @@
 import { PrismaClient, Role } from '@prisma/client';
+import { DEFAULT_WHT_RATES } from '@risiti/shared';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -21,7 +22,20 @@ async function main() {
       create: { ...u, passwordHash, orgId: org.id },
     });
   }
-  console.log('Seeded demo organisation and users');
+  for (const rate of DEFAULT_WHT_RATES) {
+    await prisma.whtRate.upsert({
+      where: { orgId_category: { orgId: org.id, category: rate.category } },
+      update: {},
+      create: {
+        orgId: org.id,
+        category: rate.category,
+        rate: rate.rate,
+        thresholdKes: rate.thresholdKes,
+        note: rate.note,
+      },
+    });
+  }
+  console.log('Seeded demo organisation, users, and default WHT rates');
 }
 
 main().finally(() => prisma.$disconnect());

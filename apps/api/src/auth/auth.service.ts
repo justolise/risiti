@@ -1,6 +1,13 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { normalizeEmail, normalizeKraPin, type AuthResponse, type PublicUser, type Role } from '@risiti/shared';
+import {
+  DEFAULT_WHT_RATES,
+  normalizeEmail,
+  normalizeKraPin,
+  type AuthResponse,
+  type PublicUser,
+  type Role,
+} from '@risiti/shared';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
@@ -24,6 +31,15 @@ export class AuthService {
     const user = await this.prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: { name: dto.businessName, kraPin: normalizeKraPin(dto.kraPin) },
+      });
+      await tx.whtRate.createMany({
+        data: DEFAULT_WHT_RATES.map((r) => ({
+          orgId: org.id,
+          category: r.category,
+          rate: r.rate,
+          thresholdKes: r.thresholdKes,
+          note: r.note,
+        })),
       });
       return tx.user.create({
         data: { email, passwordHash, fullName: dto.fullName, role: 'OWNER', orgId: org.id },

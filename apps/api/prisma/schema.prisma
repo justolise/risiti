@@ -35,6 +35,23 @@ enum AttachmentKind {
   OTHER
 }
 
+enum PaymentMethod {
+  MPESA_MANUAL
+  BANK
+  CASH
+}
+
+enum PaymentStatus {
+  RECORDED
+  VOIDED
+}
+
+enum VoucherStatus {
+  ISSUED
+  ACCEPTED
+  VOIDED
+}
+
 model Organization {
   id               String       @id @default(uuid())
   name             String
@@ -47,21 +64,27 @@ model Organization {
   suppliers        Supplier[]
   expenses         Expense[]
   attachments      Attachment[]
+  payments         Payment[]
+  whtRates         WhtRate[]
+  vouchers         Voucher[]
 }
 
 model User {
-  id           String       @id @default(uuid())
-  email        String       @unique
-  passwordHash String
-  fullName     String
-  phone        String?
-  role         Role         @default(OWNER)
-  isActive     Boolean      @default(true)
-  orgId        String
-  createdAt    DateTime     @default(now())
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  expenses     Expense[]    @relation("ExpenseCreatedBy")
-  attachments  Attachment[] @relation("AttachmentUploadedBy")
+  id             String       @id @default(uuid())
+  email          String       @unique
+  passwordHash   String
+  fullName       String
+  phone          String?
+  role           Role         @default(OWNER)
+  isActive       Boolean      @default(true)
+  orgId          String
+  createdAt      DateTime     @default(now())
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expenses       Expense[]    @relation("ExpenseCreatedBy")
+  attachments    Attachment[] @relation("AttachmentUploadedBy")
+  payments       Payment[]    @relation("PaymentCreatedBy")
+  issuedVouchers Voucher[]    @relation("VoucherIssuedBy")
+  voidedVouchers Voucher[]    @relation("VoucherVoidedBy")
 
   @@index([orgId])
 }
@@ -108,6 +131,8 @@ model Expense {
   supplier        Supplier     @relation(fields: [supplierId], references: [id])
   createdBy       User         @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
   attachments     Attachment[]
+  payments        Payment[]
+  vouchers        Voucher[]
 
   @@index([orgId, docStatus])
   @@index([orgId, date])
@@ -134,4 +159,65 @@ model Attachment {
   @@index([orgId])
   @@index([expenseId])
   @@index([supplierId])
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  orgId        String
+  expenseId    String
+  method       PaymentMethod
+  status       PaymentStatus @default(RECORDED)
+  amount       Decimal       @db.Decimal(14, 2)
+  mpesaReceipt String?
+  paidAt       DateTime
+  note         String?
+  createdById  String
+  createdAt    DateTime      @default(now())
+  org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense      Expense       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  createdBy    User          @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+
+  @@unique([orgId, mpesaReceipt])
+  @@index([expenseId])
+  @@index([orgId])
+}
+
+model WhtRate {
+  id           String       @id @default(uuid())
+  orgId        String
+  category     String
+  rate         Decimal      @db.Decimal(5, 4)
+  thresholdKes Decimal      @default(0) @db.Decimal(14, 2)
+  note         String?
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, category])
+}
+
+model Voucher {
+  id             String        @id @default(uuid())
+  orgId          String
+  expenseId      String
+  number         String
+  status         VoucherStatus @default(ISSUED)
+  grossAmount    Decimal       @db.Decimal(14, 2)
+  whtRate        Decimal       @db.Decimal(5, 4)
+  whtAmount      Decimal       @db.Decimal(14, 2)
+  netPayable     Decimal       @db.Decimal(14, 2)
+  pdfKey         String?
+  issuedAt       DateTime      @default(now())
+  issuedById     String
+  acceptedAt     DateTime?
+  acceptedByName String?
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  org            Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense        Expense       @relation(fields: [expenseId], references: [id])
+  issuedBy       User          @relation("VoucherIssuedBy", fields: [issuedById], references: [id])
+  voidedBy       User?         @relation("VoucherVoidedBy", fields: [voidedById], references: [id])
+
+  @@unique([orgId, number])
+  @@index([expenseId])
+  @@index([orgId, status])
 }

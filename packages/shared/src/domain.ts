@@ -34,6 +34,15 @@ export const EXPENSE_ATTACHMENT_KINDS = [
 ] as const;
 export type ExpenseAttachmentKind = (typeof EXPENSE_ATTACHMENT_KINDS)[number];
 
+export const PAYMENT_METHODS = ['MPESA_MANUAL', 'BANK', 'CASH'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_STATUSES = ['RECORDED', 'VOIDED'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const VOUCHER_STATUSES = ['ISSUED', 'ACCEPTED', 'VOIDED'] as const;
+export type VoucherStatus = (typeof VOUCHER_STATUSES)[number];
+
 export const EXPENSE_CATEGORIES = [
   'Casual labour',
   'Professional fees',
@@ -44,6 +53,23 @@ export const EXPENSE_CATEGORIES = [
   'Other',
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export const DEFAULT_WHT_NOTE = 'Illustrative. Verify with KRA before relying on it.';
+
+export const DEFAULT_WHT_RATES: ReadonlyArray<{
+  category: ExpenseCategory;
+  rate: string;
+  thresholdKes: string;
+  note: string;
+}> = [
+  { category: 'Casual labour', rate: '0.0000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Professional fees', rate: '0.0500', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Transport', rate: '0.0000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Materials', rate: '0.0000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Rent', rate: '0.1000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Utilities', rate: '0.0000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+  { category: 'Other', rate: '0.0000', thresholdKes: '0.00', note: DEFAULT_WHT_NOTE },
+];
 
 export interface DocStatusInput {
   etimsVerifiedAt: Date | string | null | undefined;
@@ -58,6 +84,23 @@ export function computeDocStatus(input: DocStatusInput): DocStatus {
     return 'SUPPORTED';
   }
   return 'AT_RISK';
+}
+
+export interface PaymentProofCheckInput {
+  recordedPayments: ReadonlyArray<{ mpesaReceipt?: string | null }>;
+  hasPaymentProofAttachment: boolean;
+}
+
+export function hasRecordedPaymentProof(input: PaymentProofCheckInput): boolean {
+  if (input.recordedPayments.length === 0) return false;
+  if (input.hasPaymentProofAttachment) return true;
+  return input.recordedPayments.some((p) => Boolean(p.mpesaReceipt && p.mpesaReceipt.trim().length > 0));
+}
+
+export function hasActiveVoucherStatus(
+  vouchers: ReadonlyArray<{ status: VoucherStatus }>,
+): boolean {
+  return vouchers.some((v) => v.status === 'ISSUED' || v.status === 'ACCEPTED');
 }
 
 export type AttachmentCounts = Record<AttachmentKind, number>;
@@ -116,12 +159,78 @@ export interface ExpenseListItem {
   etimsVerifiedAt: string | null;
   supplier: ExpenseSupplierRef;
   attachmentCounts: AttachmentCounts;
+  hasPaymentProof: boolean;
+  hasVoucher: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface ExpenseDetail extends ExpenseListItem {
   attachments: AttachmentItem[];
+}
+
+export interface PaymentItem {
+  id: string;
+  expenseId: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: string;
+  mpesaReceipt: string | null;
+  paidAt: string;
+  note: string | null;
+  createdById: string;
+  createdAt: string;
+}
+
+export interface ExpensePaymentsResponse {
+  data: PaymentItem[];
+  recordedTotal: string;
+  remainingBalance: string;
+}
+
+export interface WhtRateItem {
+  id: string;
+  category: string;
+  rate: string;
+  thresholdKes: string;
+  note: string | null;
+}
+
+export interface OrgSettings {
+  id: string;
+  name: string;
+  kraPin: string | null;
+  corporateTaxRate: string;
+}
+
+export interface VoucherPreview {
+  grossAmount: string;
+  whtRate: string;
+  whtAmount: string;
+  netPayable: string;
+  warnings: string[];
+}
+
+export interface VoucherItem {
+  id: string;
+  expenseId: string;
+  number: string;
+  status: VoucherStatus;
+  grossAmount: string;
+  whtRate: string;
+  whtAmount: string;
+  netPayable: string;
+  hasPdf: boolean;
+  issuedAt: string;
+  acceptedAt: string | null;
+  acceptedByName: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export interface VoucherListItem extends VoucherItem {
+  supplier: { id: string; name: string };
+  expense: { id: string; description: string; date: string; category: string };
 }
 
 export interface PaginatedResult<T> {
