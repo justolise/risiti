@@ -7,6 +7,7 @@ import { HealthController } from './health/health.controller';
 import { AuditModule } from './modules/audit/audit.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { SuppliersModule } from './modules/suppliers/suppliers.module';
 import { TaxSettingsModule } from './modules/tax-settings/tax-settings.module';
@@ -26,6 +27,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PaymentsModule,
     TaxSettingsModule,
     VouchersModule,
+    PortalModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

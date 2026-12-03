@@ -148,18 +148,19 @@ export interface SupplierDetail extends SupplierListItem {
 }
 
 export interface SupplierInviteInfo {
-  id: string;
+  id: string | null;
   state: InviteState;
-  expiresAt: string;
+  expiresAt: string | null;
   openedAt: string | null;
   revokedAt: string | null;
   remindersSent: number;
-  createdAt: string;
+  createdAt: string | null;
 }
 
 export interface CreateInviteResponse {
   invite: SupplierInviteInfo;
   portalUrl: string;
+  expiresAt: string;
   smsSent: boolean;
 }
 

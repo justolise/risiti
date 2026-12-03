@@ -163,3 +163,14 @@ export class UploadSupplierAttachmentDto {
   @IsIn(SUPPLIER_ATTACHMENT_KINDS)
   kind: (typeof SUPPLIER_ATTACHMENT_KINDS)[number];
 }
+
+export class CreateSupplierInviteDto {
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  })
+  @IsBoolean()
+  sendSms?: boolean;
+}
