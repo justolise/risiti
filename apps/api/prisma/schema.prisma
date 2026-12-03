@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+enum SupplierStatus {
+  INFORMAL
+  PENDING
+  COMPLIANT
+  UNRESPONSIVE
+}
+
+enum DocStatus {
+  COMPLIANT
+  SUPPORTED
+  AT_RISK
+}
+
+enum AttachmentKind {
+  RECEIPT
+  PAYMENT_PROOF
+  SUPPLIER_ID
+  PIN_CERT
+  CONTRACT
+  OTHER
+}
+
+model Organization {
+  id               String       @id @default(uuid())
+  name             String
+  kraPin           String?
+  corporateTaxRate Decimal      @default(0.30) @db.Decimal(5, 4)
+  voucherCounter   Int          @default(0)
+  counterYear      Int          @default(0)
+  createdAt        DateTime     @default(now())
+  users            User[]
+  suppliers        Supplier[]
+  expenses         Expense[]
+  attachments      Attachment[]
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         Role         @default(OWNER)
+  isActive     Boolean      @default(true)
+  orgId        String
+  createdAt    DateTime     @default(now())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expenses     Expense[]    @relation("ExpenseCreatedBy")
+  attachments  Attachment[] @relation("AttachmentUploadedBy")
+
+  @@index([orgId])
+}
+
+model Supplier {
+  id          String         @id @default(uuid())
+  orgId       String
+  name        String
+  phone       String
+  email       String?
+  kraPin      String?
+  nationalId  String?
+  category    String?
+  status      SupplierStatus @default(INFORMAL)
+  notes       String?
+  etimsReady  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+  org         Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expenses    Expense[]
+  attachments Attachment[]
+
+  @@unique([orgId, phone])
+  @@index([orgId, status])
+}
+
+model Expense {
+  id              String       @id @default(uuid())
+  orgId           String
+  supplierId      String
+  createdById     String
+  date            DateTime     @db.Date
+  description     String
+  category        String
+  amount          Decimal      @db.Decimal(14, 2)
+  docStatus       DocStatus    @default(AT_RISK)
+  etimsInvoiceNo  String?
+  etimsVerifiedAt DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  supplier        Supplier     @relation(fields: [supplierId], references: [id])
+  createdBy       User         @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+  attachments     Attachment[]
+
+  @@index([orgId, docStatus])
+  @@index([orgId, date])
+  @@index([supplierId])
+}
+
+model Attachment {
+  id         String         @id @default(uuid())
+  orgId      String
+  kind       AttachmentKind
+  storageKey String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  expenseId  String?
+  supplierId String?
+  uploadedBy String?
+  createdAt  DateTime       @default(now())
+  org        Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense    Expense?       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  supplier   Supplier?      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  uploader   User?          @relation("AttachmentUploadedBy", fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([orgId])
+  @@index([expenseId])
+  @@index([supplierId])
+}
