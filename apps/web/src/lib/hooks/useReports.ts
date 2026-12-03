@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api, ApiError, tokenStore } from '../api';
+import { api, ApiError, handleUnauthorizedStatus, tokenStore } from '../api';
 import type { ExposureReportResponse } from '../doc-status';
 
 const API_BASE = import.meta.env.VITE_API_URL;
@@ -30,6 +30,7 @@ export async function downloadExposureCsv(from: string, to: string): Promise<voi
   }
 
   if (!res.ok) {
+    handleUnauthorizedStatus(res.status, '/reports/exposure', true);
     let msg = 'Could not download the exposure report.';
     try {
       const data = (await res.json()) as { message?: string | string[] };

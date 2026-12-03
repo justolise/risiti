@@ -10,6 +10,23 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+export const SESSION_EXPIRED_EVENT = 'risiti:session-expired';
+
+export function handleUnauthorizedStatus(status: number, path: string, withAuth: boolean): void {
+  if (
+    status === 401 &&
+    withAuth &&
+    path !== '/auth/login' &&
+    path !== '/auth/register' &&
+    Boolean(tokenStore.get())
+  ) {
+    tokenStore.clear();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+    }
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -41,6 +58,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}, withAuth = t
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {
+    handleUnauthorizedStatus(res.status, path, withAuth);
     const msg = Array.isArray(data?.message) ? data.message.join('. ') : data?.message;
     throw new ApiError(res.status, msg ?? 'Something went wrong. Try again.', data);
   }
@@ -89,6 +107,7 @@ function uploadRequest<T>(
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data as T);
       } else {
+        handleUnauthorizedStatus(xhr.status, path, withAuth);
         const msg =
           typeof data === 'object' && data !== null && 'message' in data
             ? Array.isArray((data as { message?: unknown }).message)
@@ -130,6 +149,7 @@ async function openProtectedBinaryOrSignedUrl(path: string, fallbackFileName: st
 
   const res = await fetch(`${BASE}${path}`, { headers });
   if (!res.ok) {
+    handleUnauthorizedStatus(res.status, path, true);
     let msg = 'Could not open document.';
     try {
       const errData = (await res.json()) as { message?: string };

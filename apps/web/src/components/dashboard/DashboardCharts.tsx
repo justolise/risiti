@@ -77,11 +77,11 @@ export function ExposureTrendCard({
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted uppercase">
-                <th className="py-2 pr-3">Month</th>
-                <th className="px-3 py-2 text-right">Total spend</th>
-                <th className="px-3 py-2 text-right">Compliant %</th>
-                <th className="px-3 py-2 text-right">Est. defensible</th>
-                <th className="py-2 pl-3 text-right">Est. at-risk</th>
+                <th scope="col" className="py-2 pr-3">Month</th>
+                <th scope="col" className="px-3 py-2 text-right">Total spend</th>
+                <th scope="col" className="px-3 py-2 text-right">Compliant %</th>
+                <th scope="col" className="px-3 py-2 text-right">Est. defensible</th>
+                <th scope="col" className="py-2 pl-3 text-right">Est. at-risk</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -221,8 +221,8 @@ export function SpendByStatusCard({
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted uppercase">
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pl-3 text-right">Amount</th>
+                <th scope="col" className="py-2 pr-3">Status</th>
+                <th scope="col" className="py-2 pl-3 text-right">Amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

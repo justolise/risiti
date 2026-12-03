@@ -369,11 +369,11 @@ function WhtRatesPanel({ isOwner }: { isOwner: boolean }) {
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-surface-2/60 text-xs font-medium text-muted uppercase">
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3 text-right">WHT rate</th>
-                <th className="px-4 py-3 text-right">Threshold</th>
-                <th className="px-4 py-3">Note</th>
-                {isOwner && <th className="px-4 py-3 text-right">Actions</th>}
+                <th scope="col" className="px-4 py-3">Category</th>
+                <th scope="col" className="px-4 py-3 text-right">WHT rate</th>
+                <th scope="col" className="px-4 py-3 text-right">Threshold</th>
+                <th scope="col" className="px-4 py-3">Note</th>
+                {isOwner && <th scope="col" className="px-4 py-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

@@ -1,6 +1,6 @@
 import type { AuthResponse, PublicUser, RegisterInput } from '@risiti/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, tokenStore } from './api';
+import { api, SESSION_EXPIRED_EVENT, tokenStore } from './api';
 
 export type User = PublicUser;
 export type { RegisterInput };
@@ -25,6 +25,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(setUser)
       .catch(() => tokenStore.clear())
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => {
+      tokenStore.clear();
+      setUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const finish = useCallback(async (res: AuthResponse) => {

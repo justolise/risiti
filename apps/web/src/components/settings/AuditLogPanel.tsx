@@ -107,12 +107,12 @@ export function AuditLogPanel() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface-2/60 text-xs font-medium text-muted uppercase">
-                  <th className="px-4 py-3">When</th>
-                  <th className="px-4 py-3">Actor</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">Target</th>
-                  <th className="px-4 py-3">Details</th>
-                  <th className="px-4 py-3">IP</th>
+                  <th scope="col" className="px-4 py-3">When</th>
+                  <th scope="col" className="px-4 py-3">Actor</th>
+                  <th scope="col" className="px-4 py-3">Action</th>
+                  <th scope="col" className="px-4 py-3">Target</th>
+                  <th scope="col" className="px-4 py-3">Details</th>
+                  <th scope="col" className="px-4 py-3">IP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

@@ -295,12 +295,12 @@ export default function DashboardPage() {
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
                         <tr className="border-b border-border text-xs text-muted uppercase">
-                          <th className="py-2 pr-3">Date</th>
-                          <th className="px-3 py-2">Supplier</th>
-                          <th className="px-3 py-2">Description</th>
-                          <th className="px-3 py-2 text-right">Amount</th>
-                          <th className="px-3 py-2 text-right">Age</th>
-                          <th className="py-2 pl-3 text-right">Next action</th>
+                          <th scope="col" className="py-2 pr-3">Date</th>
+                          <th scope="col" className="px-3 py-2">Supplier</th>
+                          <th scope="col" className="px-3 py-2">Description</th>
+                          <th scope="col" className="px-3 py-2 text-right">Amount</th>
+                          <th scope="col" className="px-3 py-2 text-right">Age</th>
+                          <th scope="col" className="py-2 pl-3 text-right">Next action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
