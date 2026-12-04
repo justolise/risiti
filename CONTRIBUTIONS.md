@@ -1,6 +1,6 @@
 # Contributions
 
-Project author: **Onunga** (solo full-stack engineer).
+Project author: **Onunga Elly** (solo full-stack engineer).
 
 ## Areas Designed & Implemented
 

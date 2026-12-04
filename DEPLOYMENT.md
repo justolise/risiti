@@ -120,9 +120,9 @@ API_URL=https://<your-api>.onrender.com/api/v1 WEB_URL=https://<your-web>.vercel
 
 ## Live Deployment Summary & Issues Resolved
 
-- **Web App (`apps/web` on Vercel)**: https://risiti-eight.vercel.app
-- **API (`apps/api` on Render)**: https://risiti-api.onrender.com/api/v1
-- **Health Check**: https://risiti-api.onrender.com/api/v1/health
+- **Web App (`apps/web` on Vercel)**: <https://risiti-eight.vercel.app>
+- **API (`apps/api` on Render)**: <https://risiti-api.onrender.com/api/v1>
+- **Health Check**: <https://risiti-api.onrender.com/api/v1/health>
 
 ### Deployment Steps Taken
 
@@ -133,7 +133,7 @@ API_URL=https://<your-api>.onrender.com/api/v1 WEB_URL=https://<your-web>.vercel
 ### Hiccups Encountered & How They Were Resolved
 
 - **Supabase Storage S3 setup**:
-  - Supabase Storage requires dedicated **S3 Access Keys** (under *Project Settings -> Storage -> S3 Access Keys*), not the Supabase `anon` or `service_role` JWT keys.
+  - Supabase Storage requires dedicated **S3 Access Keys** (under _Project Settings -> Storage -> S3 Access Keys_), not the Supabase `anon` or `service_role` JWT keys.
   - Because Supabase S3 uses path-style endpoints (`https://<project-ref>.storage.supabase.co/storage/v1/s3`), leaving `S3_FORCE_PATH_STYLE` unset caused virtual-host DNS/signature errors on uploads and signed download URLs. Setting `S3_FORCE_PATH_STYLE=true`, matching `STORAGE_REGION` to the project region, and keeping the `risiti-attachments` bucket private resolved upload and signed-URL downloads.
 - **Render deployment**:
   - **Monorepo build order**: Building `apps/api` directly without building `@risiti/shared` and running `prisma generate` first failed module resolution; building from the monorepo root in [`apps/api/Dockerfile`](./apps/api/Dockerfile) (`@risiti/shared build` -> `prisma generate` -> `nest build`) fixed it.
