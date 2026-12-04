@@ -6,3 +6,7 @@ apps/api/uploads/
 .env
 apps/api/.env
 apps/web/.env
+apps/api/.env.supabase
+.env
+.env.*
+!.env.example

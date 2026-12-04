@@ -18,9 +18,9 @@ services:
       - key: API_PREFIX
         value: api/v1
       - key: WEB_ORIGIN
-        value: https://risiti.vercel.app
+        sync: false
       - key: PORTAL_BASE_URL
-        value: https://risiti.vercel.app
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -56,6 +56,6 @@ services:
       - key: REMINDERS_ENABLED
         value: "true"
       - key: DEMO_JOBS_ENABLED
-        value: "false"
+        value: "true"
       - key: DEMO_MODE
-        value: "false"
+        value: "true"
