@@ -10,3 +10,5 @@ apps/api/.env.supabase
 .env
 .env.*
 !.env.example
+test-results/
+playwright-report/

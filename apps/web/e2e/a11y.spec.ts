@@ -2,7 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCREENSHOT_DIR = path.resolve(__dirname, '../../../docs/screenshots');
 const DEMO_EMAIL = process.env.SEED_OWNER_EMAIL || 'owner@demo.risiti.local';
 const DEMO_PASSWORD = process.env.SEED_DEFAULT_PASSWORD || 'Demo#12345';
