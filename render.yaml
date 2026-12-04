@@ -5,7 +5,6 @@ services:
     plan: free
     rootDir: .
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @risiti/shared build && pnpm --filter risiti-api exec prisma generate && pnpm --filter risiti-api build
-    preDeployCommand: pnpm --filter risiti-api migrate:deploy
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
