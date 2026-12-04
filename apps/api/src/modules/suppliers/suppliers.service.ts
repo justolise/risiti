@@ -4,21 +4,29 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   SUPPLIER_ATTACHMENT_KINDS,
   type AttachmentItem,
   type AttachmentKind,
+  type CreateInviteResponse,
+  type InviteState,
   type PaginatedResult,
   type SupplierDetail,
+  type SupplierInviteInfo,
   type SupplierListItem,
   type SupplierSummary,
 } from '@risiti/shared';
+import { SMS_PROVIDER_TOKEN, type SmsProvider } from '../../adapters/sms/sms.provider';
 import { decryptField, encryptField, maskId, maskPhone } from '../../common/crypto';
 import { sumMoney, toMoneyString } from '../../common/money';
+import { generateToken, hashToken } from '../../common/token';
 import { normaliseKenyanPhone, normaliseKraPin } from '../../common/validators';
+import { env } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { ExpensesService } from '../expenses/expenses.service';
 import { buildStorageKey, validateAttachmentFile } from '../storage/file-validation';
 import { STORAGE_SERVICE, type StorageService } from '../storage/storage.interface';
@@ -50,6 +58,8 @@ export class SuppliersService {
     private readonly prisma: PrismaService,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly expensesService: ExpensesService,
+    @Optional() @Inject(SMS_PROVIDER_TOKEN) private readonly smsProvider?: SmsProvider,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   private normalisePhoneOrThrow(raw: string): string {
@@ -105,6 +115,7 @@ export class SuppliersService {
       etimsReady: row.etimsReady,
       hasIdentity: Boolean(row.kraPin || row.nationalId),
       notes: row.notes,
+      consentAt: row.consentAt ? row.consentAt.toISOString() : null,
       attachments,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -383,5 +394,207 @@ export class SuppliersService {
       sizeBytes: created.sizeBytes,
       createdAt: created.createdAt.toISOString(),
     };
+  }
+
+  private toInviteInfo(
+    invite: {
+      id: string;
+      expiresAt: Date;
+      openedAt: Date | null;
+      revokedAt: Date | null;
+      remindersSent: number;
+      createdAt: Date;
+    } | null,
+  ): SupplierInviteInfo {
+    if (!invite) {
+      return {
+        id: null,
+        state: 'NONE',
+        expiresAt: null,
+        openedAt: null,
+        revokedAt: null,
+        remindersSent: 0,
+        createdAt: null,
+      };
+    }
+
+    let state: InviteState = 'ACTIVE';
+    if (invite.revokedAt) {
+      state = 'REVOKED';
+    } else if (invite.expiresAt.getTime() <= Date.now()) {
+      state = 'EXPIRED';
+    }
+
+    return {
+      id: invite.id,
+      state,
+      expiresAt: invite.expiresAt.toISOString(),
+      openedAt: invite.openedAt ? invite.openedAt.toISOString() : null,
+      revokedAt: invite.revokedAt ? invite.revokedAt.toISOString() : null,
+      remindersSent: invite.remindersSent,
+      createdAt: invite.createdAt.toISOString(),
+    };
+  }
+
+  async createInvite(
+    orgId: string,
+    supplierId: string,
+    userId: string,
+    options?: { sendSms?: boolean; ip?: string | null },
+  ): Promise<CreateInviteResponse> {
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { id: supplierId, orgId, deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        status: true,
+        org: { select: { name: true } },
+      },
+    });
+    if (!supplier) {
+      throw new NotFoundException('Supplier not found');
+    }
+
+    const rawToken = generateToken(32);
+    const tokenHash = hashToken(rawToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+    const shouldSendSms = Boolean(options?.sendSms);
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.supplierInvite.updateMany({
+        where: {
+          supplierId,
+          orgId,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { revokedAt: now },
+      });
+
+      const invite = await tx.supplierInvite.create({
+        data: {
+          supplierId,
+          orgId,
+          tokenHash,
+          expiresAt,
+          createdById: userId,
+          remindersSent: shouldSendSms ? 1 : 0,
+        },
+      });
+
+      if (supplier.status === 'INFORMAL') {
+        await tx.supplier.update({
+          where: { id: supplierId },
+          data: { status: 'PENDING' },
+        });
+      }
+
+      if (this.audit) {
+        await this.audit.log(
+          {
+            orgId,
+            actorType: 'USER',
+            actorId: userId,
+            action: 'supplier_invite.created',
+            entity: 'SupplierInvite',
+            entityId: invite.id,
+            after: {
+              supplierId,
+              expiresAt: invite.expiresAt.toISOString(),
+              sendSms: shouldSendSms,
+            },
+            ip: options?.ip ?? null,
+          },
+          tx,
+        );
+      }
+
+      return invite;
+    });
+
+    const portalBase = env.PORTAL_BASE_URL.replace(/\/+$/, '');
+    const portalUrl = `${portalBase}/portal/${rawToken}`;
+
+    let smsSent = false;
+    if (shouldSendSms && this.smsProvider) {
+      const smsText = `${supplier.org.name} invited you to confirm your supplier details and vouchers on Risiti: ${portalUrl}`;
+      const smsRes = await this.smsProvider.send(supplier.phone, smsText);
+      smsSent = smsRes.delivered;
+    }
+
+    return {
+      invite: this.toInviteInfo(created),
+      portalUrl,
+      expiresAt: created.expiresAt.toISOString(),
+      smsSent,
+    };
+  }
+
+  async revokeInvite(
+    orgId: string,
+    supplierId: string,
+    userId: string,
+    ip?: string | null,
+  ): Promise<SupplierInviteInfo> {
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { id: supplierId, orgId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!supplier) {
+      throw new NotFoundException('Supplier not found');
+    }
+
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.supplierInvite.updateMany({
+        where: { supplierId, orgId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      if (this.audit) {
+        await this.audit.log(
+          {
+            orgId,
+            actorType: 'USER',
+            actorId: userId,
+            action: 'supplier_invite.revoked',
+            entity: 'Supplier',
+            entityId: supplierId,
+            after: { revokedAt: now.toISOString() },
+            ip: ip ?? null,
+          },
+          tx,
+        );
+      }
+    });
+
+    return this.getInviteStatus(orgId, supplierId);
+  }
+
+  async getInviteStatus(orgId: string, supplierId: string): Promise<SupplierInviteInfo> {
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { id: supplierId, orgId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!supplier) {
+      throw new NotFoundException('Supplier not found');
+    }
+
+    const latest = await this.prisma.supplierInvite.findFirst({
+      where: { supplierId, orgId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        expiresAt: true,
+        openedAt: true,
+        revokedAt: true,
+        remindersSent: true,
+        createdAt: true,
+      },
+    });
+
+    return this.toInviteInfo(latest);
   }
 }

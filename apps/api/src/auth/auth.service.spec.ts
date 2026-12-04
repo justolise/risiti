@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 describe('AuthService', () => {
   const tx = {
     organization: { create: jest.fn().mockResolvedValue({ id: 'org1' }) },
+    whtRate: { createMany: jest.fn().mockResolvedValue({ count: 7 }) },
     user: {
       create: jest.fn().mockResolvedValue({
         id: 'u1', orgId: 'org1', role: 'OWNER', email: 'a@b.co', fullName: 'Ann',
@@ -34,6 +35,7 @@ describe('AuthService', () => {
       fullName: 'Ann', email: 'A@B.co', password: 'longenough1', businessName: 'Acme',
     });
     expect(tx.organization.create).toHaveBeenCalled();
+    expect(tx.whtRate.createMany).toHaveBeenCalled();
     expect(tx.user.create.mock.calls[0][0].data.role).toBe('OWNER');
     expect(tx.user.create.mock.calls[0][0].data.email).toBe('a@b.co');
     expect(res.accessToken).toBe('token');

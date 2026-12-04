@@ -13,7 +13,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             <li>See how much tax each undocumented expense puts at risk.</li>
           </ul>
         </div>
-        <p className="hidden text-sm text-white/80 lg:block dark:text-bg/80">Built for Kenyan small businesses.</p>
+        <p className="hidden text-sm text-white lg:block dark:text-bg">Built for Kenyan small businesses.</p>
       </section>
       <section className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">

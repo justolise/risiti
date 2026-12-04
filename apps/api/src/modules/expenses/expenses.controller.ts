@@ -9,17 +9,21 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Request } from 'express';
 import { memoryStorage } from 'multer';
 import { Roles } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { CurrentUser, type AuthUser } from '../../common/current-user.decorator';
+import { getRequestIp } from '../../common/request-ip';
 import { MAX_ATTACHMENT_BYTES } from '../storage/file-validation';
+import { VerifyEtimsDto } from './dto/etims.dto';
 import {
   CreateExpenseDto,
   ListExpensesQueryDto,
@@ -81,5 +85,33 @@ export class ExpensesController {
       throw new BadRequestException('Attachment kind is required.');
     }
     return this.expenses.addAttachment(user.orgId, id, user.id, file, body.kind);
+  }
+
+  @Post(':id/etims')
+  verifyAndLinkEtims(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: VerifyEtimsDto,
+    @Req() req: Request,
+  ) {
+    return this.expenses.verifyAndLinkEtims({
+      orgId: user.orgId,
+      expenseId: id,
+      invoiceNo: dto.invoiceNo,
+      actorType: 'USER',
+      actorId: user.id,
+      ip: getRequestIp(req),
+    });
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('OWNER')
+  @Delete(':id/etims')
+  unlinkEtims(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.expenses.unlinkEtims(user.orgId, id, user.id, getRequestIp(req));
   }
 }

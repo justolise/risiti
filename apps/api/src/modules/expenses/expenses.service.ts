@@ -1,25 +1,43 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
+  Optional,
+  UnprocessableEntityException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   ATTACHMENT_KINDS,
   EXPENSE_ATTACHMENT_KINDS,
   type AttachmentCounts,
   type AttachmentItem,
   type AttachmentKind,
+  type AuditActorType,
   type DocStatus,
+  type EtimsLinkResult,
   type ExpenseDetail,
   type ExpenseListItem,
+  type KraVerifyStatus,
   type PaginatedResult,
 } from '@risiti/shared';
 import type { Readable } from 'node:stream';
-import { computeDocStatus } from '../../common/doc-status';
+import {
+  KRA_ADAPTER_TOKEN,
+  toKraVerifyResult,
+  type KraAdapter,
+} from '../../adapters/kra/kra.adapter';
+import {
+  computeDocStatus,
+  hasActiveVoucherStatus,
+  hasRecordedPaymentProof,
+} from '../../common/doc-status';
+import { validateInvoiceNo } from '../../common/etims';
 import { parseAmount, toMoneyString } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { buildStorageKey, validateAttachmentFile } from '../storage/file-validation';
 import { STORAGE_SERVICE, type StorageService } from '../storage/storage.interface';
 import type { CreateExpenseDto, ListExpensesQueryDto, UpdateExpenseDto } from './dto/expense.dto';
@@ -38,6 +56,14 @@ type ExpenseRow = Prisma.ExpenseGetPayload<{
         sizeBytes: true;
         createdAt: true;
       };
+    };
+    payments: {
+      where: { status: 'RECORDED' };
+      select: { mpesaReceipt: true };
+    };
+    vouchers: {
+      where: { status: { in: ['ISSUED', 'ACCEPTED'] } };
+      select: { status: true };
     };
   };
 }>;
@@ -97,14 +123,29 @@ function countAttachments(rows: ReadonlyArray<{ kind: AttachmentKind }>): Attach
   return counts;
 }
 
+const KRA_FAIL_MESSAGES: Record<Exclude<KraVerifyStatus, 'VERIFIED'>, string> = {
+  NOT_FOUND: 'KRA eTIMS could not find that invoice number. Double-check the number and try again.',
+  AMOUNT_MISMATCH: 'The invoice amount on KRA eTIMS does not match this expense amount.',
+  PIN_MISMATCH: "The supplier's KRA PIN does not match the issuer PIN on that eTIMS invoice.",
+};
+
 @Injectable()
 export class ExpensesService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+    @Optional() @Inject(KRA_ADAPTER_TOKEN) private readonly kraAdapter?: KraAdapter,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   private toListItem(row: ExpenseRow): ExpenseListItem {
+    const attachmentCounts = countAttachments(row.attachments);
+    const hasPaymentProof = hasRecordedPaymentProof({
+      recordedPayments: row.payments ?? [],
+      hasPaymentProofAttachment: (attachmentCounts.PAYMENT_PROOF ?? 0) > 0,
+    });
+    const hasVoucher = hasActiveVoucherStatus(row.vouchers ?? []);
+
     return {
       id: row.id,
       supplierId: row.supplierId,
@@ -121,7 +162,9 @@ export class ExpensesService {
         status: row.supplier.status,
         hasIdentity: Boolean(row.supplier.kraPin || row.supplier.nationalId),
       },
-      attachmentCounts: countAttachments(row.attachments),
+      attachmentCounts,
+      hasPaymentProof,
+      hasVoucher,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -198,6 +241,14 @@ export class ExpensesService {
               createdAt: true,
             },
           },
+          payments: {
+            where: { status: 'RECORDED' },
+            select: { mpesaReceipt: true },
+          },
+          vouchers: {
+            where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+            select: { status: true },
+          },
         },
         orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
         skip,
@@ -262,6 +313,14 @@ export class ExpensesService {
           },
           orderBy: { createdAt: 'desc' },
         },
+        payments: {
+          where: { status: 'RECORDED' },
+          select: { mpesaReceipt: true },
+        },
+        vouchers: {
+          where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+          select: { status: true },
+        },
       },
     });
     if (!row) {
@@ -322,11 +381,11 @@ export class ExpensesService {
     return { deleted: true };
   }
 
-  async recomputeExpenseStatus(expenseId: string, orgId?: string): Promise<DocStatus> {
+  async recomputeExpenseStatus(expenseId: string, orgId: string): Promise<DocStatus> {
     const expense = await this.prisma.expense.findFirst({
       where: {
         id: expenseId,
-        ...(orgId ? { orgId } : {}),
+        orgId,
         deletedAt: null,
       },
       include: {
@@ -335,6 +394,14 @@ export class ExpensesService {
           where: { kind: 'PAYMENT_PROOF' },
           select: { id: true },
         },
+        payments: {
+          where: { status: 'RECORDED' },
+          select: { mpesaReceipt: true },
+        },
+        vouchers: {
+          where: { status: { in: ['ISSUED', 'ACCEPTED'] } },
+          select: { status: true },
+        },
       },
     });
 
@@ -342,9 +409,11 @@ export class ExpensesService {
       throw new NotFoundException('Expense not found');
     }
 
-    const hasPaymentProof = expense.attachments.length > 0;
-    // TODO(Day 3): check for an active linked voucher once Vouchers are implemented.
-    const hasVoucher = false;
+    const hasPaymentProof = hasRecordedPaymentProof({
+      recordedPayments: expense.payments ?? [],
+      hasPaymentProofAttachment: expense.attachments.length > 0,
+    });
+    const hasVoucher = hasActiveVoucherStatus(expense.vouchers ?? []);
     const supplierHasIdentity = Boolean(expense.supplier.kraPin || expense.supplier.nationalId);
 
     const nextStatus = computeDocStatus({
@@ -372,6 +441,213 @@ export class ExpensesService {
     for (const expense of expenses) {
       await this.recomputeExpenseStatus(expense.id, orgId);
     }
+  }
+
+  async recomputeExpensesForSupplier(supplierId: string, orgId: string): Promise<void> {
+    await this.recomputeStatusesForSupplier(supplierId, orgId);
+  }
+
+  async verifyAndLinkEtims(params: {
+    orgId: string;
+    expenseId: string;
+    invoiceNo: string;
+    actorType: AuditActorType;
+    actorId: string;
+    expectedSupplierId?: string;
+    ip?: string | null;
+  }): Promise<EtimsLinkResult> {
+    if (!this.kraAdapter) {
+      throw new InternalServerErrorException('KRA adapter is not configured');
+    }
+
+    let normalizedInvoiceNo: string;
+    try {
+      normalizedInvoiceNo = validateInvoiceNo(params.invoiceNo);
+    } catch (err) {
+      throw new BadRequestException(
+        err instanceof Error ? err.message : 'Enter a valid eTIMS invoice number.',
+      );
+    }
+
+    const expense = await this.prisma.expense.findFirst({
+      where: {
+        id: params.expenseId,
+        orgId: params.orgId,
+        deletedAt: null,
+        ...(params.expectedSupplierId ? { supplierId: params.expectedSupplierId } : {}),
+      },
+      include: {
+        supplier: {
+          select: { id: true, kraPin: true, etimsReady: true, status: true },
+        },
+      },
+    });
+    if (!expense) {
+      throw new NotFoundException('Expense not found');
+    }
+
+    if (!expense.supplier.kraPin) {
+      throw new BadRequestException(
+        'Add the supplier KRA PIN before verifying an eTIMS invoice.',
+      );
+    }
+
+    const duplicate = await this.prisma.expense.findFirst({
+      where: {
+        orgId: params.orgId,
+        supplierId: expense.supplierId,
+        etimsInvoiceNo: normalizedInvoiceNo,
+        id: { not: expense.id },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new ConflictException(
+        'This eTIMS invoice number is already linked to another expense for this supplier.',
+      );
+    }
+
+    const verification = await this.kraAdapter.verifyInvoice({
+      supplierPin: expense.supplier.kraPin,
+      invoiceNo: normalizedInvoiceNo,
+      amount: expense.amount.toString(),
+    });
+
+    if (verification.status !== 'VERIFIED') {
+      if (this.audit) {
+        await this.audit.log({
+          orgId: params.orgId,
+          actorType: params.actorType,
+          actorId: params.actorId,
+          action: 'etims.verification_failed',
+          entity: 'Expense',
+          entityId: expense.id,
+          after: {
+            invoiceNo: normalizedInvoiceNo,
+            status: verification.status,
+          },
+          ip: params.ip ?? null,
+        });
+      }
+      throw new UnprocessableEntityException(KRA_FAIL_MESSAGES[verification.status]);
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.expense.update({
+          where: { id: expense.id },
+          data: {
+            etimsInvoiceNo: normalizedInvoiceNo,
+            etimsVerifiedAt: verification.checkedAt,
+            docStatus: 'COMPLIANT',
+          },
+        });
+
+        if (!expense.supplier.etimsReady || expense.supplier.status !== 'COMPLIANT') {
+          await tx.supplier.update({
+            where: { id: expense.supplier.id },
+            data: {
+              etimsReady: true,
+              status: 'COMPLIANT',
+            },
+          });
+        }
+
+        if (this.audit) {
+          await this.audit.log(
+            {
+              orgId: params.orgId,
+              actorType: params.actorType,
+              actorId: params.actorId,
+              action: 'etims.verified',
+              entity: 'Expense',
+              entityId: expense.id,
+              before: {
+                etimsInvoiceNo: expense.etimsInvoiceNo,
+                etimsVerifiedAt: expense.etimsVerifiedAt?.toISOString() ?? null,
+                docStatus: expense.docStatus,
+              },
+              after: {
+                etimsInvoiceNo: normalizedInvoiceNo,
+                etimsVerifiedAt: verification.checkedAt.toISOString(),
+                docStatus: 'COMPLIANT',
+              },
+              ip: params.ip ?? null,
+            },
+            tx,
+          );
+        }
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException(
+          'This eTIMS invoice number is already linked to another expense for this supplier.',
+        );
+      }
+      throw err;
+    }
+
+    await this.recomputeExpenseStatus(expense.id, params.orgId);
+    const updated = await this.getById(params.orgId, expense.id);
+
+    return {
+      expense: updated,
+      verification: toKraVerifyResult(verification),
+    };
+  }
+
+  async unlinkEtims(
+    orgId: string,
+    expenseId: string,
+    userId: string,
+    ip?: string | null,
+  ): Promise<ExpenseDetail> {
+    const existing = await this.prisma.expense.findFirst({
+      where: { id: expenseId, orgId, deletedAt: null },
+      select: {
+        id: true,
+        etimsInvoiceNo: true,
+        etimsVerifiedAt: true,
+        docStatus: true,
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException('Expense not found');
+    }
+
+    await this.prisma.expense.update({
+      where: { id: existing.id },
+      data: {
+        etimsInvoiceNo: null,
+        etimsVerifiedAt: null,
+      },
+    });
+
+    const nextStatus = await this.recomputeExpenseStatus(existing.id, orgId);
+
+    if (this.audit) {
+      await this.audit.log({
+        orgId,
+        actorType: 'USER',
+        actorId: userId,
+        action: 'etims.unlinked',
+        entity: 'Expense',
+        entityId: existing.id,
+        before: {
+          etimsInvoiceNo: existing.etimsInvoiceNo,
+          etimsVerifiedAt: existing.etimsVerifiedAt?.toISOString() ?? null,
+          docStatus: existing.docStatus,
+        },
+        after: {
+          etimsInvoiceNo: null,
+          etimsVerifiedAt: null,
+          docStatus: nextStatus,
+        },
+        ip: ip ?? null,
+      });
+    }
+
+    return this.getById(orgId, existing.id);
   }
 
   async addAttachment(

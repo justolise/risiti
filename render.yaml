@@ -1,0 +1,61 @@
+services:
+  - type: web
+    name: risiti-api
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @risiti/shared build && pnpm --filter risiti-api exec prisma generate && pnpm --filter risiti-api build
+    preDeployCommand: pnpm --filter risiti-api migrate:deploy
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "3000"
+      - key: API_PREFIX
+        value: api/v1
+      - key: WEB_ORIGIN
+        sync: false
+      - key: PORTAL_BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: STORAGE_SIGNED_URL_EXPIRES_SECONDS
+        value: "300"
+      - key: STORAGE_BUCKET
+        value: risiti-attachments
+      - key: STORAGE_REGION
+        value: us-east-1
+      - key: S3_REGION
+        value: us-east-1
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: KRA_ADAPTER
+        value: mock
+      - key: SMS_DRIVER
+        value: console
+      - key: REMINDERS_ENABLED
+        value: "true"
+      - key: DEMO_JOBS_ENABLED
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"

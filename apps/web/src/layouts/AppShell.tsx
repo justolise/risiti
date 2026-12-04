@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
+import { NotificationBell } from "../components/notifications/NotificationBell";
 import { useAuth } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 
@@ -60,6 +61,7 @@ export function AppShell() {
             <span className="text-muted">{user?.org?.name}</span>
           </div>
           <div className="flex items-center gap-1">
+            <NotificationBell />
             <button
               onClick={toggle}
               aria-label={

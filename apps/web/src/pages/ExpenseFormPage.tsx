@@ -1,9 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, CheckCircle2, Circle, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
+import { EtimsVerificationCard } from '../components/expenses/EtimsVerificationCard';
+import { ExpensePaymentTab } from '../components/expenses/ExpensePaymentTab';
+import { ExpenseVoucherTab } from '../components/expenses/ExpenseVoucherTab';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { FileDropzone, type StagedAttachment } from '../components/ui/FileDropzone';
@@ -39,6 +42,15 @@ import {
 import { useSupplier } from '../lib/hooks/useSuppliers';
 
 const AMOUNT_RE = /^\d+(?:\.\d{1,2})?$/;
+
+type ExpenseTab = 'overview' | 'documents' | 'payment' | 'voucher';
+
+const TABS: ReadonlyArray<{ id: ExpenseTab; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'documents', label: 'Documents' },
+  { id: 'payment', label: 'Payment' },
+  { id: 'voucher', label: 'Voucher' },
+];
 
 const expenseSchema = z.object({
   supplierId: z.string().uuid('Select a supplier.'),
@@ -79,6 +91,7 @@ export default function ExpenseFormPage() {
   const uploadMutation = useUploadExpenseAttachment(id ?? '');
   const deleteAttachmentMutation = useDeleteAttachment();
 
+  const [activeTab, setActiveTab] = useState<ExpenseTab>('overview');
   const [selectedSupplier, setSelectedSupplier] = useState<SelectedSupplierInfo | null>(null);
   const [stagedFiles, setStagedFiles] = useState<StagedAttachment[]>([]);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -139,16 +152,9 @@ export default function ExpenseFormPage() {
 
   const etimsInvoiceNo = watch('etimsInvoiceNo');
   const etimsVerifiedAt = isEdit ? expenseQuery.data?.etimsVerifiedAt ?? null : null;
-
-  const hasPaymentProof = useMemo(() => {
-    if (isEdit && expenseQuery.data) {
-      return expenseQuery.data.attachments.some((att) => att.kind === 'PAYMENT_PROOF');
-    }
-    return stagedFiles.some((f) => f.kind === 'PAYMENT_PROOF');
-  }, [isEdit, expenseQuery.data, stagedFiles]);
-
+  const hasPaymentProof = isEdit ? (expenseQuery.data?.hasPaymentProof ?? false) : false;
+  const hasVoucher = isEdit ? (expenseQuery.data?.hasVoucher ?? false) : false;
   const supplierHasIdentity = selectedSupplier?.hasIdentity ?? false;
-  const hasVoucher = false;
 
   const predictedStatus = computeDocStatus({
     etimsVerifiedAt,
@@ -241,12 +247,12 @@ export default function ExpenseFormPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-3xl font-bold tracking-tight">
-                {isEdit ? 'Expense details' : 'Add expense'}
+                {isEdit ? (expenseQuery.data?.description ?? 'Expense details') : 'Add expense'}
               </h1>
               <p className="text-sm text-muted">
                 {isEdit
-                  ? 'Review or update this expense and its supporting proof.'
-                  : 'Enter the purchase details and attach proof of payment or receipts.'}
+                  ? `${expenseQuery.data?.supplier.name ?? ''} · ${expenseQuery.data?.category ?? ''}`
+                  : 'Enter the purchase details and attach supporting receipts.'}
               </p>
             </div>
             {isEdit && user?.role === 'OWNER' && (
@@ -256,105 +262,165 @@ export default function ExpenseFormPage() {
             )}
           </div>
 
+          {isEdit && (
+            <div
+              role="tablist"
+              aria-label="Expense sections"
+              className="flex flex-wrap gap-1 border-b border-border"
+            >
+              {TABS.map((tab) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`cursor-pointer border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+                      selected
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-muted hover:text-text'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
             <div className="space-y-6">
-              <form
-                id="expense-form"
-                onSubmit={handleSubmit(onSubmit)}
-                className="space-y-4 rounded-lg border border-border bg-surface p-5 shadow-sm"
-              >
-                <Controller
-                  control={control}
-                  name="supplierId"
-                  render={({ field }) => (
-                    <SupplierCombobox
-                      value={field.value}
-                      selectedLabel={selectedSupplier?.name}
-                      error={errors.supplierId?.message}
-                      onSelect={(sup) => {
-                        field.onChange(sup.id);
-                        setSelectedSupplier(sup);
-                      }}
+              {(!isEdit || activeTab === 'overview') && (
+                <form
+                  id="expense-form"
+                  onSubmit={handleSubmit(onSubmit)}
+                  className="space-y-4 rounded-lg border border-border bg-surface p-5 shadow-sm"
+                >
+                  <Controller
+                    control={control}
+                    name="supplierId"
+                    render={({ field }) => (
+                      <SupplierCombobox
+                        value={field.value}
+                        selectedLabel={selectedSupplier?.name}
+                        error={errors.supplierId?.message}
+                        onSelect={(sup) => {
+                          field.onChange(sup.id);
+                          setSelectedSupplier(sup);
+                        }}
+                      />
+                    )}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Input
+                      label="Date"
+                      type="date"
+                      max={todayDateInput()}
+                      required
+                      error={errors.date?.message}
+                      {...register('date')}
                     />
+                    <Select label="Category" error={errors.category?.message} {...register('category')}>
+                      {EXPENSE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+
+                  <Input
+                    label="Description"
+                    required
+                    placeholder="e.g. Cement bags for site repair"
+                    error={errors.description?.message}
+                    {...register('description')}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <MoneyInput
+                      label="Amount"
+                      required
+                      placeholder="0.00"
+                      error={errors.amount?.message}
+                      {...register('amount')}
+                    />
+                    <Input
+                      label="eTIMS invoice number (optional)"
+                      placeholder="e.g. ETIMS-000123"
+                      hint="Stored for reference until eTIMS verification is connected."
+                      error={errors.etimsInvoiceNo?.message}
+                      {...register('etimsInvoiceNo')}
+                    />
+                  </div>
+
+                  {mutationError && (
+                    <p
+                      role="alert"
+                      className="rounded-md bg-danger-bg p-3 text-sm text-danger inset-ring inset-ring-danger/20"
+                    >
+                      {mutationError.message}
+                    </p>
                   )}
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button type="button" variant="secondary" onClick={() => navigate('/expenses')}>
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      loading={
+                        isSubmitting ||
+                        createMutation.isPending ||
+                        updateMutation.isPending ||
+                        uploadingStaged
+                      }
+                    >
+                      {isEdit ? 'Save changes' : 'Save expense'}
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {isEdit && activeTab === 'overview' && expenseQuery.data && (
+                <EtimsVerificationCard
+                  expense={expenseQuery.data}
+                  isOwner={user?.role === 'OWNER'}
                 />
+              )}
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input
-                    label="Date"
-                    type="date"
-                    max={todayDateInput()}
-                    required
-                    error={errors.date?.message}
-                    {...register('date')}
-                  />
-                  <Select label="Category" error={errors.category?.message} {...register('category')}>
-                    {EXPENSE_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <Input
-                  label="Description"
-                  required
-                  placeholder="e.g. Cement bags for site repair"
-                  error={errors.description?.message}
-                  {...register('description')}
-                />
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <MoneyInput
-                    label="Amount"
-                    required
-                    placeholder="0.00"
-                    error={errors.amount?.message}
-                    {...register('amount')}
-                  />
-                  <Input
-                    label="eTIMS invoice number (optional)"
-                    placeholder="e.g. ETIMS-000123"
-                    hint="Stored for reference until eTIMS verification is connected."
-                    error={errors.etimsInvoiceNo?.message}
-                    {...register('etimsInvoiceNo')}
-                  />
-                </div>
-
-                {mutationError && (
-                  <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm text-danger inset-ring inset-ring-danger/20">
-                    {mutationError.message}
+              {!isEdit && (
+                <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+                  <h2 className="text-lg font-semibold">Attachments</h2>
+                  <p className="mt-0.5 mb-4 text-sm text-muted">
+                    Choose documents now — they upload automatically when you save the expense.
                   </p>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="secondary" onClick={() => navigate('/expenses')}>
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    loading={
-                      isSubmitting ||
-                      createMutation.isPending ||
-                      updateMutation.isPending ||
-                      uploadingStaged
+                  <FileDropzone
+                    allowedKinds={EXPENSE_ATTACHMENT_KINDS}
+                    defaultKind="PAYMENT_PROOF"
+                    stagedFiles={stagedFiles}
+                    onStageAdd={(file, kind) =>
+                      setStagedFiles((prev) => [
+                        ...prev,
+                        { id: `${Date.now()}-${Math.random()}`, file, kind },
+                      ])
                     }
-                  >
-                    {isEdit ? 'Save changes' : 'Save expense'}
-                  </Button>
-                </div>
-              </form>
+                    onStageRemove={(stagedId) =>
+                      setStagedFiles((prev) => prev.filter((item) => item.id !== stagedId))
+                    }
+                  />
+                </section>
+              )}
 
-              <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
-                <h2 className="text-lg font-semibold">Attachments</h2>
-                <p className="mt-0.5 mb-4 text-sm text-muted">
-                  {isEdit
-                    ? 'Upload payment proof (M-Pesa slip, bank transfer) or receipts.'
-                    : 'Choose documents now — they upload automatically when you save the expense.'}
-                </p>
-
-                {isEdit && expenseQuery.data ? (
+              {isEdit && activeTab === 'documents' && expenseQuery.data && (
+                <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+                  <h2 className="text-lg font-semibold">Documents</h2>
+                  <p className="mt-0.5 mb-4 text-sm text-muted">
+                    Upload payment proof (M-Pesa slip, bank transfer) or receipts.
+                  </p>
                   <FileDropzone
                     allowedKinds={EXPENSE_ATTACHMENT_KINDS}
                     defaultKind="PAYMENT_PROOF"
@@ -370,23 +436,19 @@ export default function ExpenseFormPage() {
                       await deleteAttachmentMutation.mutateAsync(attachmentId);
                     }}
                   />
-                ) : (
-                  <FileDropzone
-                    allowedKinds={EXPENSE_ATTACHMENT_KINDS}
-                    defaultKind="PAYMENT_PROOF"
-                    stagedFiles={stagedFiles}
-                    onStageAdd={(file, kind) =>
-                      setStagedFiles((prev) => [
-                        ...prev,
-                        { id: `${Date.now()}-${Math.random()}`, file, kind },
-                      ])
-                    }
-                    onStageRemove={(stagedId) =>
-                      setStagedFiles((prev) => prev.filter((item) => item.id !== stagedId))
-                    }
-                  />
-                )}
-              </section>
+                </section>
+              )}
+
+              {isEdit && activeTab === 'payment' && expenseQuery.data && (
+                <ExpensePaymentTab
+                  expenseId={expenseQuery.data.id}
+                  expenseAmount={expenseQuery.data.amount}
+                />
+              )}
+
+              {isEdit && activeTab === 'voucher' && expenseQuery.data && (
+                <ExpenseVoucherTab expenseId={expenseQuery.data.id} />
+              )}
             </div>
 
             <aside className="rounded-lg border border-border bg-surface p-5 shadow-sm lg:sticky lg:top-20">
@@ -414,14 +476,22 @@ export default function ExpenseFormPage() {
                   title="Payment proof"
                   subtitle={
                     hasPaymentProof
-                      ? 'Payment proof attached.'
-                      : 'Attach an M-Pesa confirmation or bank slip.'
+                      ? 'Recorded payment with M-Pesa code or proof document.'
+                      : isEdit
+                        ? 'Record a payment with an M-Pesa code or upload a payment proof document.'
+                        : 'Save this expense, then record a payment in the Payment tab.'
                   }
                 />
                 <ChecklistRow
-                  done={false}
+                  done={hasVoucher}
                   title="Voucher"
-                  subtitle="Available after vouchers are added"
+                  subtitle={
+                    hasVoucher
+                      ? 'Active payment voucher issued.'
+                      : isEdit
+                        ? 'Issue a payment voucher in the Voucher tab.'
+                        : 'Save this expense, then issue a voucher in the Voucher tab.'
+                  }
                 />
                 <ChecklistRow
                   done={supplierHasIdentity}
@@ -480,7 +550,7 @@ function ChecklistRow({
         <Circle className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
       )}
       <div>
-        <p className={`font-medium ${done ? 'text-text' : 'text-text'}`}>{title}</p>
+        <p className="font-medium text-text">{title}</p>
         <p className="text-xs text-muted">{subtitle}</p>
       </div>
     </li>

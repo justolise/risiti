@@ -35,55 +35,100 @@ enum AttachmentKind {
   OTHER
 }
 
+enum PaymentMethod {
+  MPESA_MANUAL
+  BANK
+  CASH
+}
+
+enum PaymentStatus {
+  RECORDED
+  VOIDED
+}
+
+enum VoucherStatus {
+  ISSUED
+  ACCEPTED
+  VOIDED
+}
+
+enum AuditActorType {
+  USER
+  SUPPLIER
+  SYSTEM
+}
+
+enum NotificationType {
+  AT_RISK_STALE
+  INVITE_UNOPENED
+  MONTHLY_SUMMARY
+  SYSTEM
+}
+
 model Organization {
-  id               String       @id @default(uuid())
+  id               String           @id @default(uuid())
   name             String
   kraPin           String?
-  corporateTaxRate Decimal      @default(0.30) @db.Decimal(5, 4)
-  voucherCounter   Int          @default(0)
-  counterYear      Int          @default(0)
-  createdAt        DateTime     @default(now())
+  corporateTaxRate Decimal          @default(0.30) @db.Decimal(5, 4)
+  voucherCounter   Int              @default(0)
+  counterYear      Int              @default(0)
+  createdAt        DateTime         @default(now())
   users            User[]
   suppliers        Supplier[]
   expenses         Expense[]
   attachments      Attachment[]
+  payments         Payment[]
+  whtRates         WhtRate[]
+  vouchers         Voucher[]
+  supplierInvites  SupplierInvite[]
+  auditLogs        AuditLog[]
+  notifications    Notification[]
 }
 
 model User {
-  id           String       @id @default(uuid())
-  email        String       @unique
-  passwordHash String
-  fullName     String
-  phone        String?
-  role         Role         @default(OWNER)
-  isActive     Boolean      @default(true)
-  orgId        String
-  createdAt    DateTime     @default(now())
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  expenses     Expense[]    @relation("ExpenseCreatedBy")
-  attachments  Attachment[] @relation("AttachmentUploadedBy")
+  id             String           @id @default(uuid())
+  email          String           @unique
+  passwordHash   String
+  fullName       String
+  phone          String?
+  role           Role             @default(OWNER)
+  isActive       Boolean          @default(true)
+  orgId          String
+  createdAt      DateTime         @default(now())
+  org            Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expenses       Expense[]        @relation("ExpenseCreatedBy")
+  attachments    Attachment[]     @relation("AttachmentUploadedBy")
+  payments       Payment[]        @relation("PaymentCreatedBy")
+  issuedVouchers Voucher[]        @relation("VoucherIssuedBy")
+  voidedVouchers Voucher[]        @relation("VoucherVoidedBy")
+  createdInvites SupplierInvite[] @relation("InviteCreatedBy")
+  notifications  Notification[]
 
   @@index([orgId])
 }
 
 model Supplier {
-  id          String         @id @default(uuid())
-  orgId       String
-  name        String
-  phone       String
-  email       String?
-  kraPin      String?
-  nationalId  String?
-  category    String?
-  status      SupplierStatus @default(INFORMAL)
-  notes       String?
-  etimsReady  Boolean        @default(false)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
-  org         Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id             String           @id @default(uuid())
+  orgId          String
+  name           String
+  phone          String
+  email          String?
+  kraPin         String?
+  nationalId     String?
+  category       String?
+  status         SupplierStatus   @default(INFORMAL)
+  notes          String?
+  etimsReady     Boolean          @default(false)
+  consentAt      DateTime?
+  lastReminderAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+  org            Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   expenses    Expense[]
   attachments Attachment[]
+  invites     SupplierInvite[]
+  voucherOtps VoucherOtp[]
 
   @@unique([orgId, phone])
   @@index([orgId, status])
@@ -108,7 +153,10 @@ model Expense {
   supplier        Supplier     @relation(fields: [supplierId], references: [id])
   createdBy       User         @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
   attachments     Attachment[]
+  payments        Payment[]
+  vouchers        Voucher[]
 
+  @@unique([orgId, supplierId, etimsInvoiceNo])
   @@index([orgId, docStatus])
   @@index([orgId, date])
   @@index([supplierId])
@@ -134,4 +182,136 @@ model Attachment {
   @@index([orgId])
   @@index([expenseId])
   @@index([supplierId])
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  orgId        String
+  expenseId    String
+  method       PaymentMethod
+  status       PaymentStatus @default(RECORDED)
+  amount       Decimal       @db.Decimal(14, 2)
+  mpesaReceipt String?
+  paidAt       DateTime
+  note         String?
+  createdById  String
+  createdAt    DateTime      @default(now())
+  org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense      Expense       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  createdBy    User          @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+
+  @@unique([orgId, mpesaReceipt])
+  @@index([expenseId])
+  @@index([orgId])
+}
+
+model WhtRate {
+  id           String       @id @default(uuid())
+  orgId        String
+  category     String
+  rate         Decimal      @db.Decimal(5, 4)
+  thresholdKes Decimal      @default(0) @db.Decimal(14, 2)
+  note         String?
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, category])
+}
+
+model Voucher {
+  id             String        @id @default(uuid())
+  orgId          String
+  expenseId      String
+  number         String
+  status         VoucherStatus @default(ISSUED)
+  grossAmount    Decimal       @db.Decimal(14, 2)
+  whtRate        Decimal       @db.Decimal(5, 4)
+  whtAmount      Decimal       @db.Decimal(14, 2)
+  netPayable     Decimal       @db.Decimal(14, 2)
+  pdfKey         String?
+  issuedAt       DateTime      @default(now())
+  issuedById     String
+  acceptedAt     DateTime?
+  acceptedByName String?
+  acceptedIp     String?
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  org            Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense        Expense       @relation(fields: [expenseId], references: [id])
+  issuedBy       User          @relation("VoucherIssuedBy", fields: [issuedById], references: [id])
+  voidedBy       User?         @relation("VoucherVoidedBy", fields: [voidedById], references: [id])
+  otps           VoucherOtp[]
+
+  @@unique([orgId, number])
+  @@index([expenseId])
+  @@index([orgId, status])
+}
+
+model SupplierInvite {
+  id            String       @id @default(uuid())
+  supplierId    String
+  orgId         String
+  tokenHash     String       @unique
+  expiresAt     DateTime
+  openedAt      DateTime?
+  revokedAt     DateTime?
+  remindersSent Int          @default(0)
+  createdById   String
+  createdAt     DateTime     @default(now())
+  supplier      Supplier     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy     User         @relation("InviteCreatedBy", fields: [createdById], references: [id])
+
+  @@index([supplierId])
+  @@index([orgId])
+}
+
+model VoucherOtp {
+  id         String    @id @default(uuid())
+  voucherId  String
+  supplierId String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  voucher    Voucher   @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  supplier   Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId])
+}
+
+model AuditLog {
+  id        String         @id @default(uuid())
+  orgId     String
+  actorType AuditActorType
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime       @default(now())
+  org       Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, createdAt])
+  @@index([entity, entityId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  orgId     String
+  userId    String?
+  type      NotificationType
+  title     String
+  body      String
+  linkPath  String?
+  dedupeKey String           @unique
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  org       Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, userId, readAt])
 }

@@ -179,4 +179,65 @@ describe('SuppliersService', () => {
     await service.update(orgId, supplierId, { kraPin: 'p051234567z' });
     expect(expensesService.recomputeStatusesForSupplier).toHaveBeenCalledWith(supplierId, orgId);
   });
+
+  it('creates an invite with hashed token, revokes active invites, transitions INFORMAL -> PENDING, and never stores raw token', async () => {
+    const smsMock = { send: jest.fn().mockResolvedValue({ delivered: true, driver: 'console' }) };
+    const auditMock = { log: jest.fn().mockResolvedValue(undefined) };
+    const invitePrisma = {
+      ...prisma,
+      supplierInvite: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockImplementation(async ({ data }) => ({
+          id: 'invite-1',
+          ...data,
+          openedAt: null,
+          revokedAt: null,
+          createdAt: new Date('2026-12-03T10:00:00Z'),
+        })),
+        findFirst: jest.fn(),
+      },
+      $transaction: jest.fn(),
+    };
+    invitePrisma.$transaction.mockImplementation(
+      async (cb: (tx: unknown) => Promise<unknown>) => cb(invitePrisma),
+    );
+    invitePrisma.supplier = {
+      ...prisma.supplier,
+      findFirst: jest.fn().mockResolvedValue({
+        id: supplierId,
+        name: 'Wanjiku Timber',
+        phone: '+254712345678',
+        status: 'INFORMAL',
+        org: { name: 'Demo Events Ltd' },
+      }),
+      update: jest.fn().mockResolvedValue({}),
+    } as unknown as typeof prisma.supplier;
+
+    const svc = new SuppliersService(
+      invitePrisma as unknown as PrismaService,
+      storage,
+      expensesService as unknown as ExpensesService,
+      smsMock,
+      auditMock as unknown as never,
+    );
+
+    const res = await svc.createInvite(orgId, supplierId, 'user-1', {
+      sendSms: true,
+      ip: '127.0.0.1',
+    });
+
+    expect(res.portalUrl).toContain('/portal/');
+    expect(res.smsSent).toBe(true);
+    expect(res.invite.state).toBe('ACTIVE');
+    const savedHash = invitePrisma.supplierInvite.create.mock.calls[0][0].data.tokenHash as string;
+    expect(savedHash).toHaveLength(64);
+    expect(res.portalUrl).not.toContain(savedHash);
+    expect(invitePrisma.supplierInvite.updateMany).toHaveBeenCalled();
+    expect(invitePrisma.supplier.update).toHaveBeenCalledWith({
+      where: { id: supplierId },
+      data: { status: 'PENDING' },
+    });
+    expect(smsMock.send).toHaveBeenCalled();
+    expect(auditMock.log).toHaveBeenCalled();
+  });
 });

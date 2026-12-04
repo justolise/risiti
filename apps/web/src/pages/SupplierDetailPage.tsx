@@ -2,6 +2,7 @@ import { ArrowLeft, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SupplierForm } from '../components/suppliers/SupplierFormModal';
+import { SupplierPortalCard } from '../components/suppliers/SupplierPortalCard';
 import { Button } from '../components/ui/Button';
 import { Drawer } from '../components/ui/Drawer';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
@@ -127,6 +128,8 @@ export default function SupplierDetailPage() {
             </div>
           </section>
 
+          <SupplierPortalCard supplier={supplier} />
+
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
               <h2 className="text-lg font-semibold">Profile & identity</h2>
@@ -200,11 +203,11 @@ export default function SupplierDetailPage() {
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-border bg-surface-2/60 text-xs font-medium text-muted uppercase">
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Description</th>
-                      <th className="px-4 py-3">Category</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                      <th className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3">Date</th>
+                      <th scope="col" className="px-4 py-3">Description</th>
+                      <th scope="col" className="px-4 py-3">Category</th>
+                      <th scope="col" className="px-4 py-3 text-right">Amount</th>
+                      <th scope="col" className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

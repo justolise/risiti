@@ -1,6 +1,6 @@
 import { FileCheck2, FileText, Paperclip, Plus, Receipt, Search } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
@@ -21,8 +21,24 @@ import { useSuppliers } from '../lib/hooks/useSuppliers';
 
 export default function ExpensesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get('status');
+  const validInitialStatus: DocStatus | '' =
+    initialStatus && (DOC_STATUSES as readonly string[]).includes(initialStatus)
+      ? (initialStatus as DocStatus)
+      : '';
+
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<DocStatus | ''>('');
+  const [status, setStatus] = useState<DocStatus | ''>(validInitialStatus);
+
+  useEffect(() => {
+    const paramStatus = searchParams.get('status');
+    const nextStatus: DocStatus | '' =
+      paramStatus && (DOC_STATUSES as readonly string[]).includes(paramStatus)
+        ? (paramStatus as DocStatus)
+        : '';
+    setStatus(nextStatus);
+  }, [searchParams]);
   const [supplierId, setSupplierId] = useState('');
   const [category, setCategory] = useState<ExpenseCategory | ''>('');
   const [from, setFrom] = useState('');
@@ -47,9 +63,21 @@ export default function ExpensesPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const hasFilters = Boolean(search.trim() || status || supplierId || category || from || to);
 
+  function updateStatusFilter(next: DocStatus | '') {
+    setStatus(next);
+    setPage(1);
+    const nextParams = new URLSearchParams(searchParams);
+    if (next) {
+      nextParams.set('status', next);
+    } else {
+      nextParams.delete('status');
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
+
   function clearFilters() {
     setSearch('');
-    setStatus('');
+    updateStatusFilter('');
     setSupplierId('');
     setCategory('');
     setFrom('');
@@ -77,10 +105,7 @@ export default function ExpensesPage() {
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
           <button
             type="button"
-            onClick={() => {
-              setStatus('');
-              setPage(1);
-            }}
+            onClick={() => updateStatusFilter('')}
             className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               status === ''
                 ? 'bg-primary text-white dark:text-bg'
@@ -93,10 +118,7 @@ export default function ExpensesPage() {
             <button
               key={st}
               type="button"
-              onClick={() => {
-                setStatus(st);
-                setPage(1);
-              }}
+              onClick={() => updateStatusFilter(st)}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 status === st
                   ? 'bg-primary text-white dark:text-bg'
@@ -235,13 +257,13 @@ export default function ExpensesPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface-2/60 text-xs font-medium text-muted uppercase">
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Supplier</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Documents</th>
+                  <th scope="col" className="px-4 py-3">Date</th>
+                  <th scope="col" className="px-4 py-3">Supplier</th>
+                  <th scope="col" className="px-4 py-3">Description</th>
+                  <th scope="col" className="px-4 py-3">Category</th>
+                  <th scope="col" className="px-4 py-3 text-right">Amount</th>
+                  <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3">Documents</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

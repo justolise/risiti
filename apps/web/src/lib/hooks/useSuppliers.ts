@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiUpload } from '../api';
 import type {
   AttachmentItem,
+  CreateInviteResponse,
   PaginatedResult,
   SupplierAttachmentKind,
   SupplierDetail,
+  SupplierInviteInfo,
   SupplierListItem,
   SupplierStatus,
   SupplierSummary,
@@ -34,6 +36,7 @@ export const supplierKeys = {
   list: (params: SuppliersQueryParams) => [...supplierKeys.all, 'list', params] as const,
   detail: (id: string) => [...supplierKeys.all, 'detail', id] as const,
   summary: (id: string) => [...supplierKeys.all, 'summary', id] as const,
+  invite: (id: string) => [...supplierKeys.all, 'invite', id] as const,
 };
 
 function buildQuery(params: SuppliersQueryParams): string {
@@ -127,6 +130,41 @@ export function useUploadSupplierAttachment(supplierId: string) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: supplierKeys.detail(supplierId) });
+    },
+  });
+}
+
+export function useSupplierInvite(supplierId: string | undefined) {
+  return useQuery({
+    queryKey: supplierKeys.invite(supplierId ?? ''),
+    queryFn: () => api<SupplierInviteInfo>(`/suppliers/${supplierId}/invite`),
+    enabled: Boolean(supplierId),
+  });
+}
+
+export function useCreateSupplierInvite(supplierId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (options?: { sendSms?: boolean }) =>
+      api<CreateInviteResponse>(`/suppliers/${supplierId}/invite`, {
+        method: 'POST',
+        body: JSON.stringify({ sendSms: Boolean(options?.sendSms) }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: supplierKeys.all });
+    },
+  });
+}
+
+export function useRevokeSupplierInvite(supplierId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<SupplierInviteInfo>(`/suppliers/${supplierId}/invite/revoke`, {
+        method: 'POST',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: supplierKeys.all });
     },
   });
 }
