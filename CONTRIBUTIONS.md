@@ -18,4 +18,6 @@ Project author: **Onunga** (solo full-stack engineer).
 
 ## What I Learned
 
-- TODO: Add 2–3 personal reflections from building, debugging, and deploying Risiti (e.g., handling `Africa/Nairobi` calendar boundaries, Prisma connection pooling vs `DIRECT_URL`, or testing tenant isolation end-to-end).
+- **Single source of truth for compliance status (`computeDocStatus`)**: Keeping expense status derivation (`COMPLIANT`, `SUPPORTED`, `AT_RISK`) in one pure helper shared by the API and `prisma/seed.ts` prevented drift between seeded demo data, live mutations, and dashboard exposure calculations.
+- **Database migrations and pooling in real environments**: Separating pooled `DATABASE_URL` from `DIRECT_URL` for Prisma migrations, and running Supertest e2e suites directly against PostgreSQL, caught schema-sync issues (like missing tables before running `prisma migrate deploy`) that mocked unit tests would never surface.
+- **Accessibility and visual polish**: Running `@axe-core/playwright` across desktop and mobile viewports caught subtle WCAG 2 AA color-contrast failures (`#64748B` muted text on `#F1F5F9` and translucent white text on `#0F766E`) that looked fine at a glance but failed automated contrast ratios.

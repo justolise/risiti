@@ -1,4 +1,4 @@
-# Risiti
+ns in contributions.md also# Risiti
 
 [![CI](https://github.com/justolise/risiti/actions/workflows/ci.yml/badge.svg)](https://github.com/justolise/risiti/actions/workflows/ci.yml)
 
@@ -75,37 +75,48 @@ risiti/
 ## Local Setup
 
 1. Start PostgreSQL (`postgres` on `5432`, optional `postgres-test` on `5433`):
+
    ```bash
    docker compose up -d
    ```
+
 2. Copy environment templates and configure local values (generate a real 32-byte key for `FIELD_ENCRYPTION_KEY` via `openssl rand -base64 32`):
+
    ```bash
    cp apps/api/.env.example apps/api/.env
    cp apps/web/.env.example apps/web/.env
    ```
+
 3. Install dependencies and build all workspace packages (`@risiti/shared`, API, Web):
+
    ```bash
    pnpm install
    pnpm build
    ```
+
 4. Apply database migrations and seed the demo organisation (`Demo Events Ltd`):
+
    ```bash
    pnpm --filter risiti-api migrate:deploy
    pnpm seed:demo
    ```
+
    To wipe only the demo organisation's data and re-seed from scratch:
+
    ```bash
    pnpm --filter risiti-api seed:demo -- --reset
    ```
+
 5. Start both API (`http://localhost:3000/api/v1`) and Web (`http://localhost:5173`):
+
    ```bash
    pnpm dev
    ```
 
 ### Demo Accounts
 
-| Role | Email | Password | Organisation |
-| --- | --- | --- | --- |
+| Role    | Email                     | Password     | Organisation    |
+| ------- | ------------------------- | ------------ | --------------- |
 | `OWNER` | `owner@demo.risiti.local` | `Demo#12345` | Demo Events Ltd |
 | `STAFF` | `staff@demo.risiti.local` | `Demo#12345` | Demo Events Ltd |
 
@@ -115,63 +126,70 @@ risiti/
 
 ### API (`apps/api/.env`)
 
-| Variable | Example | Secret | Notes |
-| --- | --- | --- | --- |
-| `NODE_ENV` | `development` | No | Set `production` on Render/live host |
-| `HOST` | `0.0.0.0` | No | Bind host |
-| `PORT` | `3000` | No | Listening port |
-| `API_PREFIX` | `api/v1` | No | Global route prefix |
-| `WEB_ORIGIN` | `http://localhost:5173` | No | Comma-separated exact allowed frontend URLs (no trailing slash) |
-| `PORTAL_BASE_URL` | `http://localhost:5173` | No | Frontend origin for generated `/portal/:token` links |
-| `DATABASE_URL` | `postgresql://risiti:risiti@localhost:5432/risiti` | Yes | Runtime connection string (pooled for Supabase) |
-| `DIRECT_URL` | `postgresql://risiti:risiti@localhost:5432/risiti` | Yes | Direct Postgres URL used by Prisma migrations |
-| `DATABASE_URL_TEST` | `postgresql://risiti:risiti@localhost:5433/risiti_test` | Yes | Test DB used by `pnpm --filter risiti-api test:e2e` |
-| `JWT_SECRET` | `openssl rand -hex 32` | Yes | Min 16 chars |
-| `JWT_EXPIRES_IN` | `7d` | No | JWT lifetime |
-| `FIELD_ENCRYPTION_KEY` | `openssl rand -base64 32` | Yes | Base64-encoded 32-byte key for National ID AES-256-GCM encryption |
-| `STORAGE_DRIVER` | `local` | No | `local` or `s3` |
-| `STORAGE_LOCAL_DIR` | `./uploads` | No | Required when `STORAGE_DRIVER=local` |
-| `STORAGE_SIGNED_URL_EXPIRES_SECONDS` | `300` | No | Signed S3 URL TTL in seconds |
-| `STORAGE_BUCKET` | `risiti-attachments` | No | Required when `STORAGE_DRIVER=s3` |
-| `STORAGE_REGION` / `S3_REGION` | `us-east-1` | No | S3 region (`S3_REGION` overrides `STORAGE_REGION` if both set) |
-| `S3_FORCE_PATH_STYLE` | `true` | No | Must be `true` for Supabase Storage S3 compatibility |
-| `STORAGE_ENDPOINT` | `https://<ref>.supabase.co/storage/v1/s3` | No | Custom S3 endpoint |
-| `STORAGE_ACCESS_KEY_ID` | `...` | Yes | S3 access key |
-| `STORAGE_SECRET_ACCESS_KEY` | `...` | Yes | S3 secret key |
-| `KRA_ADAPTER` | `mock` | No | `mock` or `live` |
-| `SMS_DRIVER` | `console` | No | `console` |
-| `REMINDERS_ENABLED` | `true` | No | Enables `@nestjs/schedule` crons (`Africa/Nairobi`) |
-| `DEMO_JOBS_ENABLED` | `false` | No | Enables `POST /api/v1/jobs/run-reminders` (`OWNER`-only) |
-| `DEMO_MODE` | `false` | No | **Must be `false` for any real production use.** When `true`, portal shows a demo banner, returns `devOtp` in prod, and mounts `/jobs/run-reminders` |
-| `SEED_*` | See `.env.example` | Dev | Demo org & user seed defaults |
+| Variable                             | Example                                                 | Secret | Notes                                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                           | `development`                                           | No     | Set `production` on Render/live host                                                                                                                 |
+| `HOST`                               | `0.0.0.0`                                               | No     | Bind host                                                                                                                                            |
+| `PORT`                               | `3000`                                                  | No     | Listening port                                                                                                                                       |
+| `API_PREFIX`                         | `api/v1`                                                | No     | Global route prefix                                                                                                                                  |
+| `WEB_ORIGIN`                         | `http://localhost:5173`                                 | No     | Comma-separated exact allowed frontend URLs (no trailing slash)                                                                                      |
+| `PORTAL_BASE_URL`                    | `http://localhost:5173`                                 | No     | Frontend origin for generated `/portal/:token` links                                                                                                 |
+| `DATABASE_URL`                       | `postgresql://risiti:risiti@localhost:5432/risiti`      | Yes    | Runtime connection string (pooled for Supabase)                                                                                                      |
+| `DIRECT_URL`                         | `postgresql://risiti:risiti@localhost:5432/risiti`      | Yes    | Direct Postgres URL used by Prisma migrations                                                                                                        |
+| `DATABASE_URL_TEST`                  | `postgresql://risiti:risiti@localhost:5433/risiti_test` | Yes    | Test DB used by `pnpm --filter risiti-api test:e2e`                                                                                                  |
+| `JWT_SECRET`                         | `openssl rand -hex 32`                                  | Yes    | Min 16 chars                                                                                                                                         |
+| `JWT_EXPIRES_IN`                     | `7d`                                                    | No     | JWT lifetime                                                                                                                                         |
+| `FIELD_ENCRYPTION_KEY`               | `openssl rand -base64 32`                               | Yes    | Base64-encoded 32-byte key for National ID AES-256-GCM encryption                                                                                    |
+| `STORAGE_DRIVER`                     | `local`                                                 | No     | `local` or `s3`                                                                                                                                      |
+| `STORAGE_LOCAL_DIR`                  | `./uploads`                                             | No     | Required when `STORAGE_DRIVER=local`                                                                                                                 |
+| `STORAGE_SIGNED_URL_EXPIRES_SECONDS` | `300`                                                   | No     | Signed S3 URL TTL in seconds                                                                                                                         |
+| `STORAGE_BUCKET`                     | `risiti-attachments`                                    | No     | Required when `STORAGE_DRIVER=s3`                                                                                                                    |
+| `STORAGE_REGION` / `S3_REGION`       | `us-east-1`                                             | No     | S3 region (`S3_REGION` overrides `STORAGE_REGION` if both set)                                                                                       |
+| `S3_FORCE_PATH_STYLE`                | `true`                                                  | No     | Must be `true` for Supabase Storage S3 compatibility                                                                                                 |
+| `STORAGE_ENDPOINT`                   | `https://<ref>.supabase.co/storage/v1/s3`               | No     | Custom S3 endpoint                                                                                                                                   |
+| `STORAGE_ACCESS_KEY_ID`              | `...`                                                   | Yes    | S3 access key                                                                                                                                        |
+| `STORAGE_SECRET_ACCESS_KEY`          | `...`                                                   | Yes    | S3 secret key                                                                                                                                        |
+| `KRA_ADAPTER`                        | `mock`                                                  | No     | `mock` or `live`                                                                                                                                     |
+| `SMS_DRIVER`                         | `console`                                               | No     | `console`                                                                                                                                            |
+| `REMINDERS_ENABLED`                  | `true`                                                  | No     | Enables `@nestjs/schedule` crons (`Africa/Nairobi`)                                                                                                  |
+| `DEMO_JOBS_ENABLED`                  | `false`                                                 | No     | Enables `POST /api/v1/jobs/run-reminders` (`OWNER`-only)                                                                                             |
+| `DEMO_MODE`                          | `false`                                                 | No     | **Must be `false` for any real production use.** When `true`, portal shows a demo banner, returns `devOtp` in prod, and mounts `/jobs/run-reminders` |
+| `SEED_*`                             | See `.env.example`                                      | Dev    | Demo org & user seed defaults                                                                                                                        |
 
 ### Web (`apps/web/.env`)
 
-| Variable | Example | Notes |
-| --- | --- | --- |
+| Variable       | Example                        | Notes                                                        |
+| -------------- | ------------------------------ | ------------------------------------------------------------ |
 | `VITE_API_URL` | `http://localhost:3000/api/v1` | Embedded at build time (`vite build`); must end in `/api/v1` |
-| `VITE_PORT` | `5173` | Local Vite dev server port |
+| `VITE_PORT`    | `5173`                         | Local Vite dev server port                                   |
 
 ---
 
 ## Testing
 
 - **Unit & mocked service tests**:
+
   ```bash
   pnpm test
   pnpm --filter risiti-api test --coverage
   ```
+
 - **End-to-end tests against real PostgreSQL (`test/tenant-isolation.e2e-spec.ts`, `roles`, `portal`, `dashboard`)**:
+
   ```bash
   docker compose up -d postgres-test
   pnpm --filter risiti-api test:e2e
   ```
+
 - **Accessibility & full-page screenshots (`@axe-core/playwright`)**:
   Install Playwright Chromium once (`pnpm --filter risiti-client exec playwright install chromium`), start the local API & Web stack (`pnpm dev`) with `pnpm seed:demo`, then run:
+
   ```bash
   pnpm --filter risiti-client test:a11y
   ```
+
 - **Live curl smoke verification**:
+
   ```bash
   API_URL=http://localhost:3000/api/v1 WEB_URL=http://localhost:5173 ./scripts/smoke.sh
   ```
@@ -188,24 +206,36 @@ risiti/
 
 ## Screenshots
 
-> TODO (capture manually if Playwright Chromium was not installed in CI/container): run `pnpm --filter risiti-client test:a11y` against your running local stack to generate desktop (`1280x800`) and mobile (`390x844`) PNGs in `docs/screenshots/`:
+Captured with `pnpm --filter risiti-client test:a11y` at desktop (`1280×800`) and mobile (`390×844`) viewports:
 
-- TODO: `![Dashboard (Light)](docs/screenshots/dashboard-desktop.png)` — Risk dashboard with KPIs, trend area chart, spend donut, and action queue.
-- TODO: `![Dashboard (Dark)](docs/screenshots/dashboard-dark-desktop.png)` — Dark-theme dashboard view.
-- TODO: `![Dashboard (Mobile)](docs/screenshots/dashboard-mobile.png)` — Mobile 2x2 KPI grid and stacked cards.
-- TODO: `![Expenses](docs/screenshots/expenses-desktop.png)` — Filterable expenses table and status badges.
-- TODO: `![Suppliers](docs/screenshots/suppliers-desktop.png)` — Supplier directory with masked National IDs and phones.
-- TODO: `![Vouchers](docs/screenshots/vouchers-desktop.png)` — Payment vouchers table and WHT breakdown.
-- TODO: `![Reports](docs/screenshots/reports-desktop.png)` — Exposure report CSV download card and summary totals.
-- TODO: `![Settings](docs/screenshots/settings-desktop.png)` — Tax rules, WHT rates, and Activity log tab.
-- TODO: `![Supplier Portal](docs/screenshots/portal-invalid-mobile.png)` — Mobile supplier portal fallback / flow.
+### Dashboard (Light, Dark & Mobile)
+
+![Dashboard (Light)](docs/screenshots/dashboard-desktop.png)
+
+![Dashboard (Dark)](docs/screenshots/dashboard-dark-desktop.png)
+
+![Dashboard (Mobile)](docs/screenshots/dashboard-mobile.png)
+
+### Core Workflows
+
+![Expenses](docs/screenshots/expenses-desktop.png)
+
+![Suppliers](docs/screenshots/suppliers-desktop.png)
+
+![Vouchers](docs/screenshots/vouchers-desktop.png)
+
+![Reports](docs/screenshots/reports-desktop.png)
+
+![Settings](docs/screenshots/settings-desktop.png)
+
+![Supplier Portal (Mobile)](docs/screenshots/portal-invalid-mobile.png)
 
 ---
 
 ## Live URLs
 
-- **Web App**: `{WEB_URL}` *(TODO: replace after Vercel / Cloudflare Pages deploy)*
-- **API Base**: `{API_URL}` *(TODO: replace after Render deploy, e.g. `https://risiti-api.onrender.com/api/v1`)*
+- **Web App**: `{WEB_URL}` _(populate after deploying the frontend — see [DEPLOYMENT.md](DEPLOYMENT.md))_
+- **API Base**: `{API_URL}` _(populate after deploying the backend, e.g. `https://risiti-api.onrender.com/api/v1` — see [DEPLOYMENT.md](DEPLOYMENT.md))_
 
 ## Known Limitations & Future Work
 
