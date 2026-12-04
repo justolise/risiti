@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     rootDir: .
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @risiti/shared build && pnpm --filter risiti-api exec prisma generate && pnpm --filter risiti-api build
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @risiti/shared build && pnpm --filter risiti-api exec prisma generate && pnpm --filter risiti-api build
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
