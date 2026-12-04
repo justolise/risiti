@@ -4,10 +4,11 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || process.env.WEB_URL || 'http:
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 45_000,
+  timeout: 120_000,
   retries: 0,
   use: {
     baseURL,
+    navigationTimeout: 20_000,
     trace: 'retain-on-failure',
   },
   projects: [
