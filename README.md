@@ -1,4 +1,4 @@
-ns in contributions.md also# Risiti
+# Risiti
 
 [![CI](https://github.com/justolise/risiti/actions/workflows/ci.yml/badge.svg)](https://github.com/justolise/risiti/actions/workflows/ci.yml)
 
