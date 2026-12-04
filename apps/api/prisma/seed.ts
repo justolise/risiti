@@ -217,12 +217,12 @@ async function main() {
 
   const owner = await prisma.user.upsert({
     where: { email: ownerEmail },
-    update: {},
+    update: shouldReset ? { passwordHash } : {},
     create: { email: ownerEmail, fullName: ownerName, role: Role.OWNER, passwordHash, orgId: org.id },
   });
   const staff = await prisma.user.upsert({
     where: { email: staffEmail },
-    update: {},
+    update: shouldReset ? { passwordHash } : {},
     create: { email: staffEmail, fullName: staffName, role: Role.STAFF, passwordHash, orgId: org.id },
   });
 
