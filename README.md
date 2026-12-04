@@ -234,8 +234,11 @@ Captured with `pnpm --filter risiti-client test:a11y` at desktop (`1280×800`) a
 
 ## Live URLs
 
-- **Web App**: `{WEB_URL}` _(populate after deploying the frontend — see [DEPLOYMENT.md](DEPLOYMENT.md))_
-- **API Base**: `{API_URL}` _(populate after deploying the backend, e.g. `https://risiti-api.onrender.com/api/v1` — see [DEPLOYMENT.md](DEPLOYMENT.md))_
+- **Web App (Vercel)**: https://risiti-eight.vercel.app
+- **API Base (Render)**: https://risiti-api.onrender.com/api/v1
+- **API Health Check**: https://risiti-api.onrender.com/api/v1/health
+
+_(Note: Render free-tier instances sleep after ~15 minutes of inactivity; allow 30–50 s on the first request to wake up.)_
 
 ## Known Limitations & Future Work
 
