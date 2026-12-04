@@ -33,10 +33,10 @@ Under Kenya's eTIMS tax-invoicing rules, business expenses lacking valid eTIMS t
 
 ## Architecture
 
-```
+```text
 +-----------------------+        HTTPS (JWT / Portal Token)        +------------------------------+
 |  React 19 Web Client  | ---------------------------------------> |  NestJS 11 API (/api/v1)     |
-|  (Vercel / CF Pages)  |                                          |  (Render / Docker Node 20)   |
+|  (Vercel / CF Pages)  |                                          |  (Render / Docker Node 24)   |
 +-----------------------+                                          +--------------+---------------+
                                                                                   |
                              +--------------------------+-------------------------+--------------------+
@@ -234,11 +234,11 @@ Captured with `pnpm --filter risiti-client test:a11y` at desktop (`1280×800`) a
 
 ## Live URLs
 
-- **Web App (Vercel)**: https://risiti-eight.vercel.app
-- **API Base (Render)**: https://risiti-api.onrender.com/api/v1
-- **API Health Check**: https://risiti-api.onrender.com/api/v1/health
+- **Web App (Vercel)**: <https://risiti-eight.vercel.app>
+- **API Base (Render)**: <https://risiti-api.onrender.com/api/v1>
+- **API Health Check**: <https://risiti-api.onrender.com/api/v1/health>
 
-_(Note: Render free-tier instances sleep after ~15 minutes of inactivity; allow 30–50 s on the first request to wake up.)_
+> Note: Render free-tier instances sleep after ~15 minutes of inactivity; allow 30–50 s on the first request to wake up.
 
 ## Known Limitations & Future Work
 
